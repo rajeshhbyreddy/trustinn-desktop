@@ -1,8 +1,8 @@
 {
   "name": "trustinn-desktop",
-  "version": "4.0.2",
+  "version": "5.0.0",
   "description": "Professional desktop application for TrustINN with Docker integration and auto-updates",
-  "author": "Rajesh Byreddy",
+  "author": "NITMiner Technologies Pvt. Ltd.",
   "main": "electron/main.cjs",
   "private": true,
   "homepage": "https://github.com/rajeshbyreddy/trustinn-desktop",

@@ -1277,8 +1277,9 @@ exit 1
               "--network", "none",
               "--memory=256m",
               "--cpus=1",
+              "--entrypoint", "bash",
               dockerImage,
-              "bash", "-c",
+              "-c",
               `javac ${finalFileName} && java ${finalClassName}`
             ];
             localCommand = "javac";
@@ -1292,8 +1293,9 @@ exit 1
               "--network", "none",
               "--memory=256m",
               "--cpus=1",
+              "--entrypoint", "python3",
               dockerImage,
-              "python3", finalFileName
+              finalFileName
             ];
             localCommand = "python3";
             localArgs = [tempFilePath];
@@ -1306,34 +1308,29 @@ exit 1
               "--network", "none",
               "--memory=256m",
               "--cpus=1",
+              "--entrypoint", "bash",
               dockerImage,
-              "bash", "-c",
+              "-c",
               `gcc ${finalFileName} -o program && ./program`
             ];
             localCommand = "gcc";
             localArgs = [tempFilePath, "-o", tempFilePath.replace(/\.c$/, "")];
           } else if (language === "solidity") {
-            const sourceCode = fs.readFileSync(tempFilePath, "utf-8");
-            fs.unlinkSync(tempFilePath);
-
-            if (!sourceCode.includes("pragma solidity")) {
-              return { ok: false, output: "", error: "Missing pragma solidity declaration", trialDeducted: false };
-            }
-            if (!sourceCode.includes("contract ")) {
-              return { ok: false, output: "", error: "Missing contract declaration", trialDeducted: false };
-            }
-            const contractName = sourceCode.match(/contract\s+([A-Za-z_]\w*)/)?.[1];
-            if (!contractName) {
-              return { ok: false, output: "", error: "Could not extract contract name", trialDeducted: false };
-            }
-
-            return {
-              ok: true,
-              output: `✅ Solidity syntax validated\nContract: ${contractName}\n\nNote: For full compilation, use Hardhat or Truffle`,
-              error: "",
-              command: "solidity-syntax-check",
-              trialDeducted: false,
-            };
+            dockerImage = CUSTOM_IMAGE;
+            dockerCmd = [
+              "run", "--rm",
+              "-v", `${getDockerVolumePath(tempDir)}:/app`,
+              "-w", "/app",
+              "--network", "none",
+              "--memory=256m",
+              "--cpus=1",
+              "--entrypoint", "sh",
+              dockerImage,
+              "-c",
+              `solc ${finalFileName}`
+            ];
+            localCommand = "solc";
+            localArgs = [tempFilePath];
           } else {
             fs.unlinkSync(tempFilePath);
             return { ok: false, error: "Code execution not supported for this language", output: "", trialDeducted: false };

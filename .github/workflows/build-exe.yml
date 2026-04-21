@@ -1,99 +1,69 @@
-name: Build Windows .exe
+name: Build & Release Windows App
 
 on:
   push:
-    branches:
-      - main
     tags:
-      - 'v*'
-  workflow_dispatch: {}
+      - 'v*'   # triggers only on version tags like v0.0.2
 
 jobs:
-  build-windows:
+  build-and-release:
     runs-on: windows-latest
-    
+
     steps:
-      - name: Checkout code
+      # 📥 Checkout full repo (needed for tags)
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      
+
+      # 🟢 Setup Node
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20.x'
-          cache: 'npm'
-      
+          node-version: 20
+          cache: npm
+
+      # 📦 Install deps
       - name: Install dependencies
         run: npm ci
-        shell: pwsh
-      
-      - name: Build Next.js app
-        run: npm run build
-        shell: pwsh
-      
-      - name: Verify Next.js build
-        shell: pwsh
-        run: |
-          if (Test-Path "./out/index.html") {
-            Write-Host "✅ Next.js build successful - index.html found"
-            Write-Host "📁 Build output contains:"
-            Get-ChildItem "./out" | ForEach-Object { Write-Host "  - $($_.Name)" }
-          } else {
-            Write-Host "❌ Next.js build failed - index.html not found"
-            exit 1
-          }
-      
-      - name: Build Windows .exe with electron-builder
+
+      # 🏗️ Build + Package (Electron Builder)
+      - name: Build Windows .exe
         run: npm run build:win
-        shell: pwsh
-      
-      - name: Find .exe file
-        id: find_exe
+
+      # 🔍 Debug dist folder (optional but useful)
+      - name: List dist contents
+        run: dir dist
+
+      # 🎯 Get EXE file
+      - name: Locate EXE
+        id: exe
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path "./dist" -Name "*.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
-          
+          $exe = Get-ChildItem dist -Filter *.exe -Recurse | Select-Object -First 1
+
           if (-not $exe) {
-            Write-Host "❌ ERROR: No .exe found in ./dist"
-            Write-Host "📁 Contents of ./dist:"
-            Get-ChildItem "./dist" -Recurse | ForEach-Object { Write-Host "  $_" }
+            Write-Error "❌ No .exe found"
             exit 1
           }
-          
-          $exePath = Join-Path "./dist" $exe
-          $size = (Get-Item $exePath).Length / 1MB
-          
-          Write-Host "✅ Found .exe: $exe"
-          Write-Host "📦 Size: $([math]::Round($size, 2)) MB"
-          
-          echo "exe_name=$exe" >> $env:GITHUB_OUTPUT
-          echo "exe_path=$exePath" >> $env:GITHUB_OUTPUT
-      
-      - name: Upload Windows artifact
+
+          echo "path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+          echo "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
+
+      # 📤 Upload artifact (backup)
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: trustinn-windows-exe
-          path: ${{ steps.find_exe.outputs.exe_path }}
-      
-      - name: Create and upload release
+          name: windows-exe
+          path: ${{ steps.exe.outputs.path }}
+
+      # 🚀 Create GitHub Release + Upload EXE
+      - name: Release
         uses: softprops/action-gh-release@v1
-        if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: ${{ steps.find_exe.outputs.exe_path }}
+          tag_name: ${{ github.ref_name }}
+          name: Release ${{ github.ref_name }}
+          files: ${{ steps.exe.outputs.path }}
           generate_release_notes: true
-          draft: false
-          prerelease: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Release summary
-        shell: pwsh
-        run: |
-          Write-Host "✅ Build completed successfully!"
-          Write-Host "📁 File: ${{ steps.find_exe.outputs.exe_name }}"
-          if (startsWith('${{ github.ref }}', 'refs/tags/')) {
-            Write-Host "🔗 Release: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
-          } else {
-            Write-Host "🔗 Artifact available in workflow run artifacts"
-          }

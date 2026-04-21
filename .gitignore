@@ -50,3 +50,6 @@ latest.yml
 # IDE
 .vscode/settings.json
 .idea/
+.eb-cache/
+dist/
+node_modules/

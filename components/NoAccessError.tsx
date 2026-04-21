@@ -16,7 +16,6 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import DomeGallery from './DemoGallery';
 
 interface LoginResponse {
   success?: boolean;
@@ -527,35 +526,40 @@ export default function NoAccessError() {
           min-height: 100vh;
           height: 100vh;
           overflow: hidden;
-          background: #f8f9fc;
+          background: linear-gradient(135deg, #090a0f 0%, #171b26 100%);
           display: flex;
           align-items: center;
           justify-content: center;
           position: relative;
         }
 
-        .ti-dome-bg {
-          position: fixed;
-          inset: 0;
-          z-index: 0;
-          pointer-events: none;
-          opacity: 0.42;
-          width: 100vw;
-          height: 100vh;
-        }
-
-        /* Soft light background */
         .ti-bg {
           position: fixed;
           inset: 0;
           z-index: 1;
-          overflow: hidden;
+          background-color: transparent;
+          background-image: 
+            radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+            radial-gradient(1.5px 1.5px at 140px 70px, rgba(255,255,255,0.9), rgba(0,0,0,0)),
+            radial-gradient(2px 2px at 50px 160px, rgba(255,255,255,1), rgba(0,0,0,0)),
+            radial-gradient(1px 1px at 90px 40px, rgba(255,255,255,0.6), rgba(0,0,0,0)),
+            radial-gradient(1.5px 1.5px at 130px 180px, rgba(255,255,255,0.7), rgba(0,0,0,0)),
+            radial-gradient(2px 2px at 190px 120px, rgba(255,255,255,0.8), rgba(0,0,0,0));
+          background-repeat: repeat;
+          background-size: 200px 200px;
+          animation: twinkle 150s linear infinite;
         }
+        
+        @keyframes twinkle {
+          0% { background-position: 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px, 0px 0px; }
+          100% { background-position: -200px 200px, -400px 400px, -100px 100px, -300px 300px, -200px 200px, -400px 400px; }
+        }
+
         .ti-bg::before {
           content: '';
           position: absolute;
           width: 900px; height: 900px;
-          background: radial-gradient(circle, rgba(99,102,241,0.08) 0%, transparent 70%);
+          background: radial-gradient(circle, rgba(99,102,241,0.1) 0%, transparent 60%);
           top: -300px; left: -300px;
           animation: drift1 14s ease-in-out infinite alternate;
         }
@@ -563,7 +567,7 @@ export default function NoAccessError() {
           content: '';
           position: absolute;
           width: 700px; height: 700px;
-          background: radial-gradient(circle, rgba(139,92,246,0.06) 0%, transparent 70%);
+          background: radial-gradient(circle, rgba(139,92,246,0.08) 0%, transparent 60%);
           bottom: -200px; right: -200px;
           animation: drift2 16s ease-in-out infinite alternate;
         }
@@ -575,8 +579,8 @@ export default function NoAccessError() {
           position: fixed;
           inset: 0;
           background-image: 
-            linear-gradient(rgba(0,0,0,0.018) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0,0,0,0.018) 1px, transparent 1px);
+            linear-gradient(rgba(255,255,255,0.018) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255,255,255,0.018) 1px, transparent 1px);
           background-size: 70px 70px;
           z-index: 2;
           pointer-events: none;
@@ -586,13 +590,14 @@ export default function NoAccessError() {
           position: relative;
           z-index: 10;
           width: 440px;
-          background: rgba(255,255,255,0.95);
-          border: 1px solid rgba(0,0,0,0.08);
+          background: rgba(15, 23, 42, 0.4);
+          backdrop-filter: blur(24px);
+          -webkit-backdrop-filter: blur(24px);
+          border: 1px solid rgba(255,255,255,0.1);
           border-radius: 28px;
           overflow: hidden;
-          box-shadow: 0 10px 40px rgba(0,0,0,0.08),
-                      0 2px 10px rgba(0,0,0,0.05),
-                      inset 0 1px 0 rgba(255,255,255,0.9);
+          box-shadow: 0 30px 60px rgba(0,0,0,0.5),
+                      inset 0 1px 0 rgba(255,255,255,0.05);
         }
 
         .ti-topbar {
@@ -627,12 +632,12 @@ export default function NoAccessError() {
           font-family: 'Syne', sans-serif;
           font-size: 19px;
           font-weight: 700;
-          color: #1a1a2e;
+          color: #f8fafc;
           letter-spacing: -0.4px;
         }
         .ti-brand-sub {
           font-size: 11px;
-          color: #64748b;
+          color: #94a3b8;
           letter-spacing: 0.6px;
           text-transform: uppercase;
           font-weight: 500;
@@ -640,15 +645,15 @@ export default function NoAccessError() {
 
         .ti-divider {
           height: 1px;
-          background: linear-gradient(90deg, transparent, rgba(0,0,0,0.08), transparent);
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
           margin: 0 -40px 28px;
         }
 
         /* Landing State */
         .ti-lock-icon {
           width: 72px; height: 72px;
-          background: linear-gradient(135deg, #fee2e2, #fef3f2);
-          border: 1px solid #fecaca;
+          background: linear-gradient(135deg, rgba(239,68,68,0.2), rgba(239,68,68,0.05));
+          border: 1px solid rgba(239,68,68,0.3);
           border-radius: 20px;
           display: flex; align-items: center; justify-content: center;
           margin-bottom: 20px;
@@ -658,7 +663,7 @@ export default function NoAccessError() {
           font-family: 'Syne', sans-serif;
           font-size: 27px;
           font-weight: 700;
-          color: #1a1a2e;
+          color: #f8fafc;
           letter-spacing: -0.6px;
           line-height: 1.15;
           margin-bottom: 8px;
@@ -666,7 +671,7 @@ export default function NoAccessError() {
 
         .ti-subheading {
           font-size: 15px;
-          color: #64748b;
+          color: #94a3b8;
           line-height: 1.55;
           margin-bottom: 24px;
         }
@@ -682,14 +687,14 @@ export default function NoAccessError() {
           align-items: center;
           gap: 6px;
           padding: 7px 14px;
-          background: #f1f5f9;
-          border: 1px solid #e2e8f0;
+          background: rgba(255,255,255,0.05);
+          border: 1px solid rgba(255,255,255,0.08);
           border-radius: 100px;
           font-size: 12.5px;
-          color: #475569;
+          color: #cbd5e1;
           font-weight: 500;
         }
-        .ti-pill svg { color: #6366f1; }
+        .ti-pill svg { color: #8b5cf6; }
 
         /* Buttons */
         .ti-btn-primary {
@@ -720,10 +725,10 @@ export default function NoAccessError() {
 
         .ti-btn-ghost {
           padding: 11px 16px;
-          background: #f8fafc;
-          border: 1px solid #e2e8f0;
+          background: rgba(255,255,255,0.05);
+          border: 1px solid rgba(255,255,255,0.1);
           border-radius: 12px;
-          color: #64748b;
+          color: #cbd5e1;
           font-size: 13px;
           font-weight: 500;
           cursor: pointer;
@@ -732,16 +737,16 @@ export default function NoAccessError() {
           transition: all 0.2s;
         }
         .ti-btn-ghost:hover {
-          background: #f1f5f9;
-          color: #334155;
-          border-color: #cbd5e1;
+          background: rgba(255,255,255,0.1);
+          color: #f8fafc;
+          border-color: rgba(255,255,255,0.2);
         }
 
         /* Login Form */
         .ti-tab-row {
           display: flex;
-          background: #f1f5f9;
-          border: 1px solid #e2e8f0;
+          background: rgba(0,0,0,0.3);
+          border: 1px solid rgba(255,255,255,0.05);
           border-radius: 12px;
           padding: 4px;
           gap: 4px;
@@ -757,12 +762,12 @@ export default function NoAccessError() {
           cursor: pointer;
           transition: all 0.2s;
           background: transparent;
-          color: #64748b;
+          color: #94a3b8;
         }
         .ti-tab.active {
-          background: white;
-          color: #1e2937;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+          background: rgba(255,255,255,0.1);
+          color: #f8fafc;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
 
         .ti-field-group {
@@ -774,24 +779,25 @@ export default function NoAccessError() {
           font-weight: 600;
           letter-spacing: 0.7px;
           text-transform: uppercase;
-          color: #64748b;
+          color: #94a3b8;
           margin-bottom: 8px;
         }
         .ti-input-wrap { position: relative; }
         .ti-input {
           width: 100%;
           padding: 13px 16px;
-          background: white;
-          border: 1px solid #e2e8f0;
+          background: rgba(0,0,0,0.2);
+          border: 1px solid rgba(255,255,255,0.1);
           border-radius: 12px;
-          color: #1e2937;
+          color: #f8fafc;
           font-size: 15px;
           outline: none;
           transition: all 0.2s;
         }
         .ti-input:focus {
           border-color: #6366f1;
-          box-shadow: 0 0 0 4px rgba(99,102,241,0.12);
+          box-shadow: 0 0 0 4px rgba(99,102,241,0.15);
+          background: rgba(0,0,0,0.4);
         }
         .ti-input.has-icon { padding-right: 46px; }
 
@@ -804,7 +810,7 @@ export default function NoAccessError() {
           cursor: pointer;
           padding: 4px;
         }
-        .ti-pw-toggle:hover { color: #475569; }
+        .ti-pw-toggle:hover { color: #cbd5e1; }
 
         .ti-error {
           display: flex;
@@ -973,16 +979,6 @@ export default function NoAccessError() {
       `}</style>
 
       <div className="ti-root">
-        <div className="ti-dome-bg" aria-hidden="true">
-          <DomeGallery
-            fit={0.8}
-            minRadius={600}
-            maxVerticalRotationDeg={0}
-            segments={34}
-            dragDampening={2}
-            grayscale
-          />
-        </div>
         <div className="ti-bg" />
         <div className="ti-grid" />
 

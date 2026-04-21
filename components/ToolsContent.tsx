@@ -1451,10 +1451,17 @@ export default function ToolsContent() {
       }
       
       if (validTabs.includes(language as Tab)) {
-        setTerminalOutputs((prev) => ({
-          ...prev,
-          [language as Tab]: (prev[language as Tab] || "") + data
-        }));
+        setTerminalOutputs((prev) => {
+          const LIMIT = 50000;
+          let newStr = (prev[language as Tab] || "") + data;
+          if (newStr.length > LIMIT) {
+            newStr = "...[Output truncated due to size limit]...\n" + newStr.slice(-LIMIT);
+          }
+          return {
+            ...prev,
+            [language as Tab]: newStr
+          };
+        });
       }
     };
 
@@ -1495,7 +1502,17 @@ export default function ToolsContent() {
   const solidityParams = useMemo(() => `{solidityMode:${solidityMode || "bmc"}}`, [solidityMode]);
 
   const mockAppendOutput = (tab: Tab, msg: string) => {
-    setTerminalOutputs((prev) => ({ ...prev, [tab]: prev[tab] + msg + "\n" }));
+    setTerminalOutputs((prev) => {
+      const LIMIT = 50000;
+      let newStr = (prev[tab] || "") + msg + "\n";
+      if (newStr.length > LIMIT) {
+        newStr = "...[Output truncated due to size limit]...\n" + newStr.slice(-LIMIT);
+      }
+      return {
+        ...prev,
+        [tab]: newStr
+      };
+    });
     // Auto-scroll is now handled by useEffect, no need for setTimeout
   };
 
