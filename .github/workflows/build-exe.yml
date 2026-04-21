@@ -3,54 +3,87 @@ name: Build & Release Windows App
 on:
   push:
     tags:
-      - 'v*'
+      - 'v*'   # 🔥 trigger only on version tags
 
 permissions:
-  contents: write
+  contents: write   # 🔥 required for release upload
 
 jobs:
   build-and-release:
     runs-on: windows-latest
 
     steps:
+      # 📥 Checkout repo
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Setup Node
+      # 🟢 Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      - name: Install deps
+      # 📦 Install dependencies
+      - name: Install dependencies
         run: npm ci
 
-      # 🔥 SET VERSION FROM TAG
+      # 🔥 Set version from tag (v0.0.22 → 0.0.22)
       - name: Set version from tag
         shell: pwsh
         run: |
           $tag = "${{ github.ref_name }}"
           $version = $tag -replace "^v", ""
+
+          Write-Host "Tag: $tag"
+          Write-Host "Version: $version"
+
           npm version $version --no-git-tag-version
 
-      # 🏗️ BUILD
+      # 🏗️ Build Windows EXE
       - name: Build Windows EXE
         run: npm run build:win
 
-      # 🔍 FIND EXE
+      # 🔍 Debug dist folder (VERY IMPORTANT)
+      - name: Debug dist folder
+        shell: pwsh
+        run: |
+          Write-Host "📁 Listing dist folder:"
+          if (Test-Path dist) {
+            Get-ChildItem dist -Recurse | ForEach-Object {
+              Write-Host " - $($_.FullName)"
+            }
+          } else {
+            Write-Host "❌ dist folder not found"
+          }
+
+      # 🎯 Find EXE dynamically
       - name: Find EXE
         id: exe
         shell: pwsh
         run: |
-          $exe = Get-ChildItem dist -Filter *.exe -Recurse | Select-Object -First 1
+          $exe = Get-ChildItem -Path dist -Recurse -Include *.exe | Select-Object -First 1
+
           if (-not $exe) {
-            Write-Error "No EXE found"
+            Write-Error "❌ No EXE found in dist"
             exit 1
           }
 
-          echo "path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+          Write-Host "✅ Found EXE: $($exe.FullName)"
 
-      # 🚀 RELEASE
+          echo "path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+          echo "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
+
+      # 📤 Upload artifact (backup)
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: ${{ steps.exe.outputs.path }}
+
+      # 🚀 Create GitHub Release + attach EXE
       - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
@@ -60,3 +93,11 @@ jobs:
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ✅ Final summary
+      - name: Summary
+        shell: pwsh
+        run: |
+          Write-Host "🎉 Build & Release Successful!"
+          Write-Host "📦 File: ${{ steps.exe.outputs.name }}"
+          Write-Host "🔗 Release: https://github.com/${{ github.repository }}/releases/tag/${{ github.ref_name }}"
