@@ -7,7 +7,7 @@ const { dialog, BrowserWindow, shell } = require("electron");
 
 const CONFIG_DIR = path.join(os.homedir(), "AppData", "Roaming", "TrustINN");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.ini");
-const DOCKER_IMAGE = "rajeshbyreddy95/trustinn-tools:19.0.0";
+const DOCKER_IMAGE = "rajeshbyreddy95/trustinn-tools:26.0.1";
 const DEFAULT_RESULTS_DIR = path.join(os.homedir(), "Downloads", "TrustinnDownlods");
 
 function getMainWindow() {
@@ -205,11 +205,11 @@ function pullDockerImage(onProgress) {
     // On macOS with Apple Silicon (ARM64), use platform override to pull x86_64 version
     const isAppleSilicon = process.arch === "arm64" && process.platform === "darwin";
     const pullArgs = isAppleSilicon ? ["pull", "--platform", "linux/amd64", DOCKER_IMAGE] : ["pull", DOCKER_IMAGE];
-    
+
     if (isAppleSilicon) {
       console.log("[SETUP] Apple Silicon detected - pulling with platform override to linux/amd64");
     }
-    
+
     const proc = spawn("docker", pullArgs, {
       stdio: ["ignore", "pipe", "pipe"],
     });

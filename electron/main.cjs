@@ -15,7 +15,7 @@ function normalizeAppRoute(route) {
 }
 
 const isDev = !app.isPackaged;
-const DEFAULT_IMAGE = process.env.TRUSTINN_IMAGE || "rajeshbyreddy95/trustinn-tools:19.0.0";
+const DEFAULT_IMAGE = process.env.TRUSTINN_IMAGE || "rajeshbyreddy95/trustinn-tools:26.0.1";
 const DEFAULT_PLATFORM = process.env.TRUSTINN_PLATFORM || "linux/amd64";
 const DEFAULT_RESULTS_DIR = path.join(os.homedir(), "Downloads", "TrustinnDownloads");
 const PERSIST_RESULTS_DEFAULT = process.env.TRUSTINN_PERSIST_RESULTS === "1";
@@ -78,12 +78,12 @@ function rewriteExportedAssetUrl(rawUrl) {
   if (outIndex < 0) return "";
 
   const afterOut = decodedPath.slice(outIndex + outMarker.length);
-  
+
   // Debug: Log all image requests
   if (afterOut.includes("DemoGallery") || afterOut.includes(".jpg") || afterOut.includes(".png")) {
     console.log("[ASSET_REWRITE] Original path afterOut:", afterOut);
   }
-  
+
   // Handle nested route _next/* assets: rewrite from out/tools/_next/* to out/_next/*.
   const nestedNextMarker = "/_next/";
   const nestedNextIndex = afterOut.indexOf(nestedNextMarker);
@@ -136,7 +136,7 @@ function registerStaticAssetRewrite(session) {
     if (url.includes("DemoGallery") || url.includes("G1") || url.includes("G2") || url.includes("G3") || url.includes("G4") || url.includes("G5") || url.includes("G9") || url.includes("G10") || url.includes("G12") || url.includes("G13")) {
       console.log("[WEBRequest_INTERCEPT] Intercepted URL:", url);
     }
-    
+
     const redirectURL = rewriteExportedAssetUrl(url);
     if (redirectURL) {
       console.log("[WEBREQUEST_REWRITE] Redirecting to:", redirectURL);
@@ -152,22 +152,22 @@ function registerStaticAssetRewrite(session) {
 function getDockerVolumePath(hostPath) {
   // Ensure path is always absolute for Docker volumes
   const absolutePath = path.resolve(hostPath);
-  
+
   // On macOS, Docker Desktop handles /Users, /Volumes, and /var mounts
   if (IS_MAC) {
     const homeDir = os.homedir();
-    
+
     // If path is within home directory, it will work with Docker on Mac
     if (absolutePath.startsWith(homeDir)) {
       return absolutePath;
     }
-    
+
     // If path is already a Docker-compatible mount point, use as-is
     if (absolutePath.startsWith("/Volumes") || absolutePath.startsWith("/var")) {
       return absolutePath;
     }
   }
-  
+
   return absolutePath;
 }
 
@@ -207,17 +207,17 @@ function runProcess(command, args, options = {}) {
     const doResolve = (code, s, e) => {
       if (resolved) return; // Prevent double resolution
       resolved = true;
-      
+
       // Clear the timeout if it exists
       if (killTimeout) {
         clearTimeout(killTimeout);
         killTimeout = null;
       }
-      
+
       if (trackProcess && activeToolProcess === proc) {
         activeToolProcess = null;
       }
-      
+
       console.log(`[DEBUG] Resolving with code ${code}`);
       resolve({ code: code ?? 1, stdout: s, stderr: e });
     };
@@ -268,13 +268,13 @@ function runProcess(command, args, options = {}) {
 
     proc.on("error", (error) => {
       console.error("[DEBUG] Process error:", error.message);
-      
+
       // Clear timeout on error
       if (killTimeout) {
         clearTimeout(killTimeout);
         killTimeout = null;
       }
-      
+
       if (!resolved) {
         resolved = true;
         reject(error);
@@ -300,23 +300,23 @@ function runProcess(command, args, options = {}) {
         if (proc && !proc.killed) {
           const pid = proc.pid;
           console.log(`[DEBUG] Process timeout after ${commandTimeout}ms, killing PID ${pid} with SIGKILL`);
-          
+
           try {
             // First try SIGKILL on the process
             proc.kill("SIGKILL");
-            
+
             // Also kill any child processes (for compound commands)
             if (process.platform === "darwin" || process.platform === "linux") {
               try {
-                require("child_process").execSync(`kill -9 -${pid} 2>/dev/null || true`, { 
+                require("child_process").execSync(`kill -9 -${pid} 2>/dev/null || true`, {
                   stdio: "ignore",
-                  timeout: 1000 
+                  timeout: 1000
                 });
               } catch (e) {
                 // Ignore - process might already be dead
               }
             }
-            
+
             // Force close IMMEDIATELY after 500ms if still not closed
             setTimeout(() => {
               if (!resolved) {
@@ -339,16 +339,16 @@ function runProcess(command, args, options = {}) {
 function isDockerErrorMessage(message) {
   if (!message) return false;
   const msg = String(message).toLowerCase();
-  return msg.includes("docker") || 
-         msg.includes(".docker/run/docker.sock") ||
-         msg.includes(".docker") ||
-         msg.includes("cannot find") ||
-         msg.includes("enoent") ||
-         msg.includes("dial unix") ||
-         msg.includes("connect: no such file") ||
-         msg.includes("failed to connect to the docker api") ||
-         msg.includes("mounts denied") ||
-         msg.includes("path is not shared from the host");
+  return msg.includes("docker") ||
+    msg.includes(".docker/run/docker.sock") ||
+    msg.includes(".docker") ||
+    msg.includes("cannot find") ||
+    msg.includes("enoent") ||
+    msg.includes("dial unix") ||
+    msg.includes("connect: no such file") ||
+    msg.includes("failed to connect to the docker api") ||
+    msg.includes("mounts denied") ||
+    msg.includes("path is not shared from the host");
 }
 
 function showDockerErrorModal() {
@@ -356,23 +356,23 @@ function showDockerErrorModal() {
   if (mainWindow) {
     let title = "Docker Not Running";
     let message = "Docker daemon is not running or not installed. Please start Docker Desktop and try again.\n\nMake sure Docker is properly installed and the daemon is running on your system.";
-    
+
     if (IS_MAC) {
       title = "Docker File Sharing Issue";
       message = "The path is not shared with Docker. Please configure file sharing:\n\n1. Open Docker Desktop\n2. Go to Preferences → Resources → File Sharing\n3. Add the '/Users' directory\n4. Click Apply and Restart\n\nThen try again.";
     }
-    
+
     dialog.showErrorBox(title, message);
   }
 }
 
 function handleDockerError(error) {
   const errorMessage = error instanceof Error ? error.message : String(error);
-  
+
   if (isDockerErrorMessage(errorMessage)) {
     showDockerErrorModal();
   }
-  
+
   return errorMessage;
 }
 
@@ -653,7 +653,7 @@ async function initializeDockerSetup() {
   try {
     console.log("[SETUP] Initializing Docker setup...");
     const result = await setupDocker.initializeSetup();
-    
+
     if (!result.success) {
       console.error("[SETUP] Docker setup failed:", result.error);
       dialog.showErrorBox("Setup Error", result.error || "Failed to initialize Docker");
@@ -711,7 +711,7 @@ function createMainWindow() {
     if (mainWindow.webContents.isDevToolsOpened?.()) {
       mainWindow.webContents.closeDevTools();
     }
-    
+
     const indexPath = resolveStaticRouteHtml("/");
 
     if (!indexPath) {
@@ -822,7 +822,7 @@ app.whenReady().then(() => {
 
   ipcMain.handle("tools:stop-run", async () => {
     console.log("[STOP] Stop requested - activeToolProcess exists:", !!activeToolProcess);
-    
+
     if (!activeToolProcess) {
       console.log("[STOP] No active process to stop");
       return { ok: true, stopped: false, message: "No process running" };
@@ -925,8 +925,8 @@ app.whenReady().then(() => {
     try {
       const result = await autoUpdater.checkForUpdates();
       console.log("[IPC] Update check result:", result);
-      return { 
-        ok: true, 
+      return {
+        ok: true,
         updateAvailable: result?.updateInfo ? true : false,
         version: result?.updateInfo?.version,
         message: result?.updateInfo ? `Update ${result.updateInfo.version} available` : "You're up to date!"
@@ -942,7 +942,7 @@ app.whenReady().then(() => {
       if (!filePath || typeof filePath !== "string") {
         throw new Error("Invalid file path");
       }
-      
+
       // If it's a Docker path (starts with /workspace), read from Docker
       if (filePath.startsWith("/workspace")) {
         const image = DEFAULT_IMAGE;
@@ -972,7 +972,7 @@ echo "File not found inside docker image: $TARGET" >&2
 exit 1
           `.trim(),
         ];
-        
+
         try {
           const result = await runProcess("docker", args, { trackProcess: true });
           if (result.code === 0) {
@@ -984,7 +984,7 @@ exit 1
           throw new Error(`Docker read failed: ${dockerError instanceof Error ? dockerError.message : "Unknown error"}`);
         }
       }
-      
+
       // Otherwise read from host filesystem
       const content = fs.readFileSync(filePath, "utf-8");
       return content;
@@ -1020,7 +1020,7 @@ exit 1
       fs.writeFileSync(tempFilePath, content, "utf-8");
       // Set readable permissions for Docker
       fs.chmodSync(tempFilePath, 0o644);
-      
+
       return tempFilePath;
     } catch (error) {
       throw new Error(error instanceof Error ? error.message : "Failed to write temp file");
@@ -1074,14 +1074,14 @@ exit 1
       const parsed = raw ? JSON.parse(raw) : [];
       const normalized = Array.isArray(parsed)
         ? parsed
-            .map((item) => {
-              const samplePath = item?.path || "";
-              return {
-                name: item?.name || path.basename(samplePath),
-                path: samplePath,
-              };
-            })
-            .filter((item) => item.path)
+          .map((item) => {
+            const samplePath = item?.path || "";
+            return {
+              name: item?.name || path.basename(samplePath),
+              path: samplePath,
+            };
+          })
+          .filter((item) => item.path)
         : [];
 
       let filtered = normalized;
@@ -1140,14 +1140,14 @@ exit 1
       const parsed = raw ? JSON.parse(raw) : [];
       const normalized = Array.isArray(parsed)
         ? parsed
-            .map((item) => {
-              const samplePath = item?.path || "";
-              return {
-                name: item?.name || path.basename(samplePath),
-                path: samplePath,
-              };
-            })
-            .filter((item) => item.path)
+          .map((item) => {
+            const samplePath = item?.path || "";
+            return {
+              name: item?.name || path.basename(samplePath),
+              path: samplePath,
+            };
+          })
+          .filter((item) => item.path)
         : [];
 
       return {
@@ -1192,16 +1192,16 @@ exit 1
     try {
       const imageCheckResult = await runProcess("docker", ["images", "--filter", `reference=${image}`, "--format", "{{.ID}}"], { trackProcess: false });
       const imageExists = imageCheckResult.code === 0 && imageCheckResult.stdout && imageCheckResult.stdout.trim().length > 0;
-      
+
       if (!imageExists) {
         console.log(`[MAIN] Docker image not found: ${image}. Pulling image...`);
         if (mainWindow && mainWindow.webContents) {
           mainWindow.webContents.send("setup:pull-progress", 5);
         }
-        
+
         // Pull the image with retry logic
         const pullResult = await pullDockerImageWithRetry(image, 3);
-        
+
         if (!pullResult.ok) {
           console.error(`[MAIN] Failed to pull Docker image: ${pullResult.error || "Unknown error"}`);
           return {
@@ -1211,7 +1211,7 @@ exit 1
             command: ""
           };
         }
-        
+
         console.log(`[MAIN] Docker image pulled successfully: ${image}`);
         if (mainWindow && mainWindow.webContents) {
           mainWindow.webContents.send("setup:pull-progress", 100);
@@ -1240,17 +1240,17 @@ exit 1
 
       const tempDir = path.join(os.tmpdir(), "trustinn-code");
       fs.mkdirSync(tempDir, { recursive: true });
-      
+
       // For Java, extract the public class name FIRST to use as filename
       let finalFileName = `code_${Date.now()}.${getFileExtension(language)}`;
       let finalClassName = "Program";
-      
+
       if (language === "java") {
         const classMatch = codeContent.match(/public\s+class\s+(\w+)/);
         finalClassName = classMatch ? classMatch[1] : "Program";
         finalFileName = `${finalClassName}.java`;
       }
-      
+
       const tempFilePath = path.join(tempDir, finalFileName);
       fs.writeFileSync(tempFilePath, codeContent);
 
@@ -1266,8 +1266,8 @@ exit 1
         let localArgs = [];
 
         try {
-          const CUSTOM_IMAGE = process.env.TRUSTINN_IMAGE || "rajeshbyreddy95/trustinn-tools:19.0.0";
-          
+          const CUSTOM_IMAGE = process.env.TRUSTINN_IMAGE || "rajeshbyreddy95/trustinn-tools:26.0.1";
+
           if (language === "java") {
             dockerImage = CUSTOM_IMAGE;
             dockerCmd = [
@@ -1340,7 +1340,7 @@ exit 1
           const command = IS_WIN ? "docker" : localCommand;
           const args = IS_WIN ? dockerCmd : localArgs;
 
-          const result = await runProcess(command, args, { 
+          const result = await runProcess(command, args, {
             trackProcess: true,
             commandTimeout: 30000,
             onData: (stream, data) => {
@@ -1349,7 +1349,7 @@ exit 1
               }
             }
           });
-          
+
           // Cleanup
           try {
             fs.unlinkSync(tempFilePath);
@@ -1419,7 +1419,7 @@ exit 1
       }
 
       args.push("-v", `${dockerPath}:/input/project:ro`);
-      
+
       // For Solidity folders, analyze all .sol files
       if (language === "solidity") {
         console.log("[MAIN] Solidity folder mode - will analyze all .sol files in folder");
@@ -1488,7 +1488,7 @@ exit 1
         console.log(`[MAIN] Docker command: ${dockerCommand}`);
 
         const result = await runProcess("docker", dockerArgs, { trackProcess: true, commandTimeout: timeoutSeconds * 1000 });
-        
+
         const output = `${result.stdout || ""}${result.stderr || ""}`.trim();
 
         return {
@@ -1531,10 +1531,10 @@ exit 1
         console.log(`[ACCP DEBUG] Params: ${params}`);
         console.log(`[ACCP DEBUG] Sample: ${sampleArg}`);
       }
-      
+
       // For Advance Code Coverage Profiler, don't impose timeout - let it complete
       let result;
-      
+
       if (tool === "Advance Code Coverage Profiler") {
         // Run without Promise.race to avoid premature timeout
         result = await runProcess("docker", args, { trackProcess: true });
@@ -1542,10 +1542,10 @@ exit 1
       } else {
         // For other tools, use configurable timeout
         const timeoutMs = Math.max(timeoutSeconds, 60) * 1000; // Minimum 60 seconds
-        const timeoutPromise = new Promise((_, reject) => 
+        const timeoutPromise = new Promise((_, reject) =>
           setTimeout(() => reject(new Error(`Tool execution timeout (${timeoutSeconds}s)`)), timeoutMs)
         );
-        
+
         const resultPromise = runProcess("docker", args, { trackProcess: true });
         try {
           result = await Promise.race([resultPromise, timeoutPromise]);
@@ -1559,7 +1559,7 @@ exit 1
           };
         }
       }
-      
+
       const output = `${result.stdout || ""}${result.stderr || ""}`.trim();
 
       if (result.code !== 0 && isDockerErrorMessage(output)) {
@@ -1606,16 +1606,16 @@ exit 1
     try {
       const imageCheckResult = await runProcess("docker", ["images", "--filter", `reference=${image}`, "--format", "{{.ID}}"], { trackProcess: false });
       const imageExists = imageCheckResult.code === 0 && imageCheckResult.stdout && imageCheckResult.stdout.trim().length > 0;
-      
+
       if (!imageExists) {
         console.log(`[MAIN] Docker image not found: ${image}. Pulling image...`);
         if (mainWindow && mainWindow.webContents) {
           mainWindow.webContents.send("setup:pull-progress", 5);
         }
-        
+
         // Pull the image with retry logic
         const pullResult = await pullDockerImageWithRetry(image, 3);
-        
+
         if (!pullResult.ok) {
           console.error(`[MAIN] Failed to pull Docker image: ${pullResult.error || "Unknown error"}`);
           return {
@@ -1625,7 +1625,7 @@ exit 1
             command: ""
           };
         }
-        
+
         console.log(`[MAIN] Docker image pulled successfully: ${image}`);
         if (mainWindow && mainWindow.webContents) {
           mainWindow.webContents.send("setup:pull-progress", 100);
@@ -1698,10 +1698,10 @@ exit 1
         console.log(`[ACCP DEBUG] Params: ${params}`);
         console.log(`[ACCP DEBUG] Sample: ${sampleArg}`);
       }
-      
+
       // For Advance Code Coverage Profiler, don't impose timeout - let it complete
       let result;
-      
+
       if (tool === "Advance Code Coverage Profiler") {
         // Run without Promise.race to avoid premature timeout
         result = await runProcess("docker", args, { trackProcess: true });
@@ -1709,10 +1709,10 @@ exit 1
       } else {
         // For other tools, use configurable timeout
         const timeoutMs = Math.max(timeoutSeconds, 60) * 1000; // Minimum 60 seconds
-        const timeoutPromise = new Promise((_, reject) => 
+        const timeoutPromise = new Promise((_, reject) =>
           setTimeout(() => reject(new Error(`Tool execution timeout (${timeoutSeconds}s)`)), timeoutMs)
         );
-        
+
         const resultPromise = runProcess("docker", args, { trackProcess: true });
         try {
           result = await Promise.race([resultPromise, timeoutPromise]);
@@ -1726,7 +1726,7 @@ exit 1
           };
         }
       }
-      
+
       const output = `${result.stdout || ""}${result.stderr || ""}`.trim();
 
       if (result.code !== 0 && isDockerErrorMessage(output)) {
@@ -1755,7 +1755,7 @@ exit 1
   ipcMain.handle("docker:check-status", async () => {
     try {
       const result = await runProcess("docker", ["ps"], { trackProcess: false });
-      
+
       if (result.code === 0) {
         console.log('[IPC] Docker is running');
         return { ok: true, isRunning: true, message: "Docker daemon is running" };
@@ -1840,7 +1840,7 @@ exit 1
         try {
           const isDeveloping = isDev;
           const isAppleSilicon = process.arch === "arm64" && process.platform === "darwin";
-          
+
           let pullArgs = ["pull", imageName];
           if (isAppleSilicon && isDeveloping) {
             console.log(`[IPC] Apple Silicon detected - pulling with platform override to linux/amd64`);
@@ -1866,7 +1866,7 @@ exit 1
 
             const approxProgress = Math.min(95, Math.max(10, seen.size * 4));
             console.log(`[IPC] Docker pull progress: ${approxProgress}%`);
-            
+
             // Send progress to renderer
             if (mainWindow && mainWindow.webContents) {
               mainWindow.webContents.send("setup:pull-progress", approxProgress);
@@ -1891,12 +1891,12 @@ exit 1
 
             if (code === 0) {
               console.log(`[IPC] Successfully pulled Docker image on attempt ${attempt}`);
-              
+
               // Send final progress
               if (mainWindow && mainWindow.webContents) {
                 mainWindow.webContents.send("setup:pull-progress", 100);
               }
-              
+
               return resolve({ ok: true, message: `Docker image pulled successfully` });
             } else {
               const errorMsg = output.trim() || "Failed to pull image";

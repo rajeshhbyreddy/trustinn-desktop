@@ -3,62 +3,55 @@ name: Build & Release Windows App
 on:
   push:
     tags:
-      - 'v*'   # triggers only on version tags like v0.0.2
+      - 'v*'
+
+permissions:
+  contents: write
 
 jobs:
   build-and-release:
     runs-on: windows-latest
 
     steps:
-      # 📥 Checkout full repo (needed for tags)
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      # 🟢 Setup Node
-      - name: Setup Node.js
+      - name: Setup Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
 
-      # 📦 Install deps
-      - name: Install dependencies
+      - name: Install deps
         run: npm ci
 
-      # 🏗️ Build + Package (Electron Builder)
-      - name: Build Windows .exe
+      # 🔥 SET VERSION FROM TAG
+      - name: Set version from tag
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace "^v", ""
+          npm version $version --no-git-tag-version
+
+      # 🏗️ BUILD
+      - name: Build Windows EXE
         run: npm run build:win
 
-      # 🔍 Debug dist folder (optional but useful)
-      - name: List dist contents
-        run: dir dist
-
-      # 🎯 Get EXE file
-      - name: Locate EXE
+      # 🔍 FIND EXE
+      - name: Find EXE
         id: exe
         shell: pwsh
         run: |
           $exe = Get-ChildItem dist -Filter *.exe -Recurse | Select-Object -First 1
-
           if (-not $exe) {
-            Write-Error "❌ No .exe found"
+            Write-Error "No EXE found"
             exit 1
           }
 
           echo "path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
-          echo "name=$($exe.Name)" >> $env:GITHUB_OUTPUT
 
-      # 📤 Upload artifact (backup)
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: windows-exe
-          path: ${{ steps.exe.outputs.path }}
-
-      # 🚀 Create GitHub Release + Upload EXE
-      - name: Release
+      # 🚀 RELEASE
+      - name: Create Release
         uses: softprops/action-gh-release@v1
         with:
           tag_name: ${{ github.ref_name }}

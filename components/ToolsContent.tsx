@@ -3,10 +3,15 @@
 import { Suspense, lazy, useMemo, useRef, useState, useEffect } from "react";
 import { flushSync } from "react-dom";
 import type { CSSProperties } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
-  PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-} from "recharts";
+  Chart as ChartJS, ArcElement, Tooltip as ChartTooltip, Legend as ChartLegend,
+  CategoryScale, LinearScale, BarElement, Title
+} from "chart.js";
+import { Pie as PieChartJS, Bar as BarChartJS } from "react-chartjs-2";
+
+ChartJS.register(ArcElement, ChartTooltip, ChartLegend, CategoryScale, LinearScale, BarElement, Title);
+
 import { FaChartLine, FaChartBar, FaSpinner, FaPython, FaJava } from "react-icons/fa";
 import { FaCode } from "react-icons/fa6";
 import { SiSolidity } from "react-icons/si";
@@ -419,7 +424,7 @@ const TOKEN = {
   bgSurface: "linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%)",
   bgDeep: "#f1f5f9",
   bgGlass: "rgba(255, 255, 255, 0.7)",
-  
+
   // Borders & Shadows
   border: "#e2e8f0",
   borderMd: "#cbd5e1",
@@ -427,12 +432,12 @@ const TOKEN = {
   shadowMd: "0 4px 6px rgba(0,0,0,0.05), 0 2px 4px rgba(0,0,0,0.03)",
   shadowLg: "0 10px 15px rgba(0,0,0,0.08), 0 4px 6px rgba(0,0,0,0.04)",
   shadowXl: "0 20px 25px rgba(0,0,0,0.1), 0 10px 10px rgba(0,0,0,0.04)",
-  
+
   // Text Colors
   text: "#1e293b",
   textSub: "#475569",
   textMuted: "#94a3b8",
-  
+
   // Brand Colors with Gradients
   accent: "#6366f1",
   accentGradient: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)",
@@ -444,13 +449,13 @@ const TOKEN = {
   redGradient: "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)",
   blue: "#2563eb",
   blueGradient: "linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)",
-  
+
   // Terminal
   termBg: "#0f172a",
   termSurface: "#1e293b",
   termBorder: "#334155",
   termGlow: "0 0 20px rgba(99,102,241,0.15)",
-  
+
   // Glassmorphism
   glass: "backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);",
 } as const;
@@ -461,9 +466,9 @@ const LANG_META: Record<Tab, {
   Icon: React.ComponentType<{ size?: number; style?: CSSProperties }>;
   iconColor: string;
 }> = {
-  c:        { label: "C",        Icon: FaCode,     iconColor: "#3b82f6" },
-  java:     { label: "Java",     Icon: FaJava,     iconColor: "#f59e0b" },
-  python:   { label: "Python",   Icon: FaPython,   iconColor: "#22c55e" },
+  c: { label: "C", Icon: FaCode, iconColor: "#3b82f6" },
+  java: { label: "Java", Icon: FaJava, iconColor: "#f59e0b" },
+  python: { label: "Python", Icon: FaPython, iconColor: "#22c55e" },
   solidity: { label: "Solidity", Icon: SiSolidity, iconColor: "#8b5cf6" },
 };
 
@@ -504,18 +509,18 @@ const S = {
   } as CSSProperties,
 
   btn: (bg: string, color = "#fff"): CSSProperties => ({
-    background: bg, 
+    background: bg,
     color,
-    border: "none", 
+    border: "none",
     borderRadius: 10,
-    padding: "10px 0", 
-    fontSize: 12.5, 
+    padding: "10px 0",
+    fontSize: 12.5,
     fontWeight: 700,
-    cursor: "pointer", 
+    cursor: "pointer",
     display: "inline-flex",
-    alignItems: "center", 
+    alignItems: "center",
     justifyContent: "center",
-    gap: 6, 
+    gap: 6,
     transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
     boxShadow: TOKEN.shadowMd,
     position: "relative",
@@ -523,52 +528,52 @@ const S = {
   }),
 
   outlineBtn: {
-    background: TOKEN.bg, 
+    background: TOKEN.bg,
     color: TOKEN.text,
-    borderRadius: 10, 
+    borderRadius: 10,
     border: `2px solid ${TOKEN.border}`,
-    padding: "9px 0", 
-    fontSize: 12, 
+    padding: "9px 0",
+    fontSize: 12,
     fontWeight: 600,
-    cursor: "pointer", 
+    cursor: "pointer",
     display: "inline-flex",
-    alignItems: "center", 
-    justifyContent: "center", 
+    alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
     boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
   } as CSSProperties,
 
   paramBox: {
-    background: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)", 
+    background: "linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)",
     border: "2px solid #bfdbfe",
-    borderRadius: 12, 
-    padding: "14px 16px", 
+    borderRadius: 12,
+    padding: "14px 16px",
     marginTop: 10,
     boxShadow: "inset 0 1px 3px rgba(59,130,246,0.1)",
   } as CSSProperties,
 
   paramLabel: {
-    fontSize: 11.5, 
+    fontSize: 11.5,
     color: "#1e40af",
-    fontWeight: 700, 
-    display: "block", 
+    fontWeight: 700,
+    display: "block",
     marginBottom: 6,
     letterSpacing: "0.03em",
   } as CSSProperties,
 
   termBtn: {
-    background: "transparent", 
+    background: "transparent",
     border: "none",
-    color: "#94a3b8", 
-    fontSize: 11.5, 
+    color: "#94a3b8",
+    fontSize: 11.5,
     cursor: "pointer",
-    display: "flex", 
-    alignItems: "center", 
+    display: "flex",
+    alignItems: "center",
     gap: 5,
-    padding: "5px 10px", 
+    padding: "5px 10px",
     borderRadius: 7,
-    fontFamily: "inherit", 
+    fontFamily: "inherit",
     fontWeight: 600,
     transition: "all 0.2s ease",
     whiteSpace: "nowrap" as const,
@@ -592,259 +597,299 @@ function AnalyticsDrawer({
     chartData.length > 0 &&
     !(chartData.length === 1 && chartData[0]?.name === "✅ Execution Complete");
 
-  return (
-    <>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: "fixed", inset: 0, zIndex: 50,
-          background: "rgba(15,23,42,0.35)",
-          backdropFilter: "blur(3px)",
-          opacity: open ? 1 : 0,
-          pointerEvents: open ? "auto" : "none",
-          transition: "opacity 0.3s ease",
-        }}
-      />
+  // ChartJS Data Transformation
+  const chartJsData = {
+    labels: chartData.map((d: ChartDatum) => d.name),
+    datasets: [
+      {
+        label: 'Value',
+        data: chartData.map((d: ChartDatum) => d.value),
+        backgroundColor: chartData.map((d: ChartDatum) => d.fill),
+        borderColor: chartData.map((d: ChartDatum) => '#ffffff'),
+        borderWidth: 2,
+        hoverOffset: 4,
+      },
+    ],
+  };
 
-      {/* Drawer panel with glassmorphism — exactly 30% */}
-      <div
-        style={{
-          position: "fixed", top: 0, right: 0, bottom: 0,
-          width: "30%",
-          minWidth: 320,
-          maxWidth: 480,
-          zIndex: 51,
-          background: "rgba(255, 255, 255, 0.95)",
-          backdropFilter: "blur(20px)",
-          WebkitBackdropFilter: "blur(20px)",
-          borderLeft: "1px solid rgba(226, 232, 240, 0.8)",
-          boxShadow: "-12px 0 48px rgba(99,102,241,0.12)",
-          transform: open ? "translateX(0)" : "translateX(100%)",
-          transition: "transform 0.4s cubic-bezier(0.16,1,0.3,1)",
-          display: "flex", flexDirection: "column", overflow: "hidden",
-        }}
-      >
-        {/* Modern drawer header with gradient icon */}
-        <div
-          style={{
-            padding: "20px 24px",
-            borderBottom: "1px solid rgba(226, 232, 240, 0.6)",
-            display: "flex", alignItems: "center", justifyContent: "space-between",
-            flexShrink: 0, 
-            background: "linear-gradient(135deg, rgba(248, 250, 252, 0.8) 0%, rgba(241, 245, 249, 0.8) 100%)",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div
-              style={{
-                width: 42, 
-                height: 42, 
-                borderRadius: 12,
-                background: TOKEN.accentGradient,
-                display: "flex", 
-                alignItems: "center", 
-                justifyContent: "center",
-                boxShadow: "0 4px 12px rgba(99,102,241,0.25)",
-              }}
-            >
-              <FiBarChart2 size={20} color="#fff" />
-            </div>
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 700, color: TOKEN.text, letterSpacing: "-0.01em" }}>
-                {visualizationTitle || "Analytics"}
-              </div>
-              <div style={{ fontSize: 12, color: TOKEN.textMuted, marginTop: 2, fontWeight: 500 }}>
-                Execution visualization
-              </div>
-            </div>
-          </div>
-          <button
+  const chartJsOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: {
+      duration: 1500,
+      easing: 'easeOutQuart' as const,
+    },
+    plugins: {
+      legend: {
+        position: 'bottom' as const,
+        labels: {
+          font: { family: '"Inter", sans-serif', size: 11 },
+          color: TOKEN.textSub,
+          usePointStyle: true,
+          padding: 20,
+        }
+      },
+      tooltip: {
+        backgroundColor: TOKEN.bgDeep,
+        titleColor: TOKEN.text,
+        bodyColor: TOKEN.textSub,
+        borderColor: TOKEN.border,
+        borderWidth: 1,
+        padding: 10,
+        cornerRadius: 8,
+        displayColors: true,
+      }
+    },
+    scales: chartType === "bar" ? {
+      x: { grid: { display: false }, ticks: { font: { size: 10 }, color: TOKEN.textSub } },
+      y: { grid: { color: TOKEN.borderMd, borderDash: [3, 3] }, ticks: { font: { size: 10 }, color: TOKEN.textSub } }
+    } : undefined
+  };
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.3 }}
             onClick={onClose}
             style={{
-              width: 36, 
-              height: 36, 
-              borderRadius: 10,
-              background: "rgba(248, 250, 252, 0.5)", 
-              border: "1px solid rgba(226, 232, 240, 0.6)",
-              color: TOKEN.textSub, 
-              cursor: "pointer",
-              display: "flex", 
-              alignItems: "center", 
-              justifyContent: "center",
-              transition: "all 0.2s",
+              position: "fixed", inset: 0, zIndex: 10000,
+              background: "rgba(15,23,42,0.35)",
+              backdropFilter: "blur(3px)",
             }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "rgba(239, 68, 68, 0.1)";
-              e.currentTarget.style.color = "#ef4444";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "rgba(248, 250, 252, 0.5)";
-              e.currentTarget.style.color = TOKEN.textSub;
+          />
+
+          {/* Drawer panel with glassmorphism */}
+          <motion.div
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%" }}
+            transition={{ type: "spring", damping: 25, stiffness: 200 }}
+            style={{
+              position: "fixed", top: 0, right: 0, bottom: 0,
+              width: "30%", minWidth: 320, maxWidth: 480,
+              zIndex: 10001,
+              background: "rgba(255, 255, 255, 0.95)",
+              backdropFilter: "blur(20px)",
+              WebkitBackdropFilter: "blur(20px)",
+              borderLeft: "1px solid rgba(226, 232, 240, 0.8)",
+              boxShadow: "-12px 0 48px rgba(99,102,241,0.12)",
+              display: "flex", flexDirection: "column", overflow: "hidden",
             }}
           >
-            <FiX size={18} />
-          </button>
-        </div>
-
-        {/* Drawer body */}
-        <div
-          style={{
-            flex: 1, overflowY: "auto",
-            padding: "14px 16px",
-            display: "flex", flexDirection: "column", gap: 12,
-          }}
-        >
-          {!hasData ? (
+            {/* Modern drawer header */}
             <div
               style={{
-                display: "flex", flexDirection: "column",
-                alignItems: "center", justifyContent: "center",
-                flex: 1, gap: 10, paddingTop: 60,
+                padding: "20px 24px",
+                borderBottom: "1px solid rgba(226, 232, 240, 0.6)",
+                display: "flex", alignItems: "center", justifyContent: "space-between",
+                flexShrink: 0,
+                background: "linear-gradient(135deg, rgba(248, 250, 252, 0.8) 0%, rgba(241, 245, 249, 0.8) 100%)",
               }}
             >
-              <FiBarChart2 size={34} color={TOKEN.textMuted} />
-              <div style={{ fontSize: 13, fontWeight: 600, color: TOKEN.text }}>No data yet</div>
-              <div style={{ fontSize: 11.5, color: TOKEN.textMuted, textAlign: "center", lineHeight: 1.5 }}>
-                Execute a tool first, then view analytics here.
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* Chart type toggle */}
-              <div
-                style={{
-                  display: "flex", gap: 3,
-                  background: TOKEN.bgDeep, borderRadius: 9,
-                  padding: 3, border: `1px solid ${TOKEN.border}`,
-                }}
-              >
-                {(["pie", "bar"] as ChartType[]).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setChartType(t)}
-                    style={{
-                      flex: 1, padding: "6px 0", borderRadius: 7,
-                      background: chartType === t ? TOKEN.bg : "transparent",
-                      border: chartType === t ? `1px solid ${TOKEN.border}` : "1px solid transparent",
-                      color: chartType === t ? TOKEN.accent : TOKEN.textMuted,
-                      fontSize: 11.5, fontWeight: 600, cursor: "pointer",
-                      display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
-                      transition: "all 0.15s",
-                    }}
-                  >
-                    {t === "pie"
-                      ? <><FaChartLine size={11} /> Pie</>
-                      : <><FaChartBar size={11} /> Bar</>}
-                  </button>
-                ))}
-              </div>
-
-              {/* Chart */}
-              <div style={{ ...S.card, padding: "12px 8px" }}>
-                <div
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <motion.div
+                  whileHover={{ rotate: 180, scale: 1.1 }}
+                  transition={{ duration: 0.4 }}
                   style={{
-                    fontSize: 9.5, fontWeight: 700, color: TOKEN.textSub,
-                    marginBottom: 8, letterSpacing: "0.07em", textTransform: "uppercase",
-                    display: "flex", alignItems: "center", gap: 5,
+                    width: 42, height: 42, borderRadius: 12,
+                    background: TOKEN.accentGradient,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    boxShadow: "0 4px 12px rgba(99,102,241,0.25)",
                   }}
                 >
-                  <span style={{ width: 5, height: 5, borderRadius: "50%", background: TOKEN.accent, display: "inline-block" }} />
-                  {visualizationTitle || "Results"}
-                </div>
-                <div style={{ width: "100%", height: 240 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    {chartType === "pie" ? (
-                      <PieChart>
-                        <Pie
-                          data={chartData} cx="50%" cy="50%"
-                          outerRadius={75} dataKey="value"
-                          label={({ name, value }) => `${name}: ${value}`}
-                          labelLine={{ stroke: "#d1d5db", strokeWidth: 1 }}
-                        >
-                          {chartData.map((entry, i) => (
-                            <Cell key={`${entry.name}-${i}`} fill={entry.fill} />
-                          ))}
-                        </Pie>
-                        <Tooltip contentStyle={{ background: TOKEN.bg, border: `1px solid ${TOKEN.border}`, borderRadius: 8, fontSize: 11 }} />
-                        <Legend iconType="circle" wrapperStyle={{ fontSize: 10.5, color: TOKEN.textSub }} />
-                      </PieChart>
-                    ) : (
-                      <BarChart data={chartData} barSize={16} margin={{ top: 10, right: 10, left: 10, bottom: 36 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke={TOKEN.bgDeep} />
-                        <XAxis dataKey="name" tick={{ fill: TOKEN.textSub, fontSize: 10 }} axisLine={{ stroke: TOKEN.borderMd }} tickLine={false} angle={-35} textAnchor="end" height={60} interval={0} />
-                        <YAxis tick={{ fill: TOKEN.textSub, fontSize: 10 }} axisLine={{ stroke: TOKEN.borderMd }} tickLine={false} width={36} />
-                        <Tooltip contentStyle={{ background: TOKEN.bg, border: `1px solid ${TOKEN.border}`, borderRadius: 8, fontSize: 11 }} />
-                        <Bar dataKey="value" radius={[4, 4, 0, 0]}>
-                          {chartData.map((entry, i) => (
-                            <Cell key={`${entry.name}-${i}`} fill={entry.fill} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    )}
-                  </ResponsiveContainer>
-                </div>
-              </div>
-
-              {/* Stat cards */}
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}>
-                {chartData.map((d) => (
-                  <div
-                    key={d.name}
-                    style={{
-                      background: TOKEN.bgSurface, border: `1px solid ${TOKEN.border}`,
-                      borderRadius: 9, padding: "9px 11px",
-                      borderLeft: `3px solid ${d.fill}`,
-                    }}
-                  >
-                    <div style={{ fontSize: 10, color: TOKEN.textMuted, marginBottom: 3 }}>{d.name}</div>
-                    <div style={{ fontSize: 19, fontWeight: 700, color: TOKEN.text }}>{d.value}</div>
+                  <FiBarChart2 size={20} color="#fff" />
+                </motion.div>
+                <div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: TOKEN.text, letterSpacing: "-0.01em" }}>
+                    {visualizationTitle || "Analytics"}
                   </div>
-                ))}
-              </div>
-
-              {/* Download */}
-              {percentageItems.length > 0 && (
-                <div style={{ display: "grid", gap: 6 }}>
-                  {percentageItems.map((item) => (
-                    <button
-                      key={item}
-                      onClick={() => onCopyPercentageItem(item)}
-                      style={{
-                        ...S.btn("#0891b2"),
-                        width: "100%", padding: "8px 10px",
-                        fontSize: 11.5,
-                        textAlign: "left",
-                        justifyContent: "flex-start",
-                        whiteSpace: "normal",
-                        lineHeight: 1.35,
-                      }}
-                      title={item}
-                    >
-                      {`CTC: ${item}`}
-                    </button>
-                  ))}
+                  <div style={{ fontSize: 12, color: TOKEN.textMuted, marginTop: 2, fontWeight: 500 }}>
+                    Execution visualization
+                  </div>
                 </div>
-              )}
-
-              <button
-                disabled={loading}
+              </div>
+              <motion.button
+                whileHover={{ backgroundColor: "rgba(239, 68, 68, 0.1)", color: "#ef4444", scale: 1.05 }}
+                whileTap={{ scale: 0.95 }}
+                onClick={onClose}
                 style={{
-                  ...S.btn(loading ? TOKEN.bgDeep : TOKEN.accent),
-                  color: loading ? TOKEN.textMuted : "#fff",
-                  width: "100%", padding: "9px 0",
-                  fontSize: 12, opacity: loading ? 0.7 : 1,
+                  width: 36, height: 36, borderRadius: 10,
+                  background: "rgba(248, 250, 252, 0.5)",
+                  border: "1px solid rgba(226, 232, 240, 0.6)",
+                  color: TOKEN.textSub, cursor: "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center",
                 }}
               >
-                {loading
-                  ? <><FaSpinner style={{ animation: "spin 1s linear infinite" }} size={12} /> Preparing…</>
-                  : <><FiDownload size={12} /> Download Chart</>}
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-    </>
+                <FiX size={18} />
+              </motion.button>
+            </div>
+
+            {/* Drawer body */}
+            <div
+              style={{
+                flex: 1, overflowY: "auto",
+                padding: "14px 16px",
+                display: "flex", flexDirection: "column", gap: 12,
+              }}
+            >
+              {!hasData ? (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                  style={{
+                    display: "flex", flexDirection: "column",
+                    alignItems: "center", justifyContent: "center",
+                    flex: 1, gap: 10, paddingTop: 60,
+                  }}
+                >
+                  <FiBarChart2 size={34} color={TOKEN.textMuted} />
+                  <div style={{ fontSize: 13, fontWeight: 600, color: TOKEN.text }}>No data yet</div>
+                  <div style={{ fontSize: 11.5, color: TOKEN.textMuted, textAlign: "center", lineHeight: 1.5 }}>
+                    Execute a tool first, then view analytics here.
+                  </div>
+                </motion.div>
+              ) : (
+                <motion.div
+                  initial="hidden"
+                  animate="visible"
+                  variants={{
+                    hidden: { opacity: 0 },
+                    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
+                  }}
+                  style={{ display: "flex", flexDirection: "column", gap: 12 }}
+                >
+                  {/* Chart type toggle */}
+                  <motion.div variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}>
+                    <div
+                      style={{
+                        display: "flex", gap: 3,
+                        background: TOKEN.bgDeep, borderRadius: 9,
+                        padding: 3, border: `1px solid ${TOKEN.border}`,
+                      }}
+                    >
+                      {(["pie", "bar"] as ChartType[]).map((t) => (
+                        <button
+                          key={t}
+                          onClick={() => setChartType(t)}
+                          style={{
+                            flex: 1, padding: "6px 0", borderRadius: 7,
+                            background: chartType === t ? TOKEN.bg : "transparent",
+                            border: chartType === t ? `1px solid ${TOKEN.border}` : "1px solid transparent",
+                            color: chartType === t ? TOKEN.accent : TOKEN.textMuted,
+                            fontSize: 11.5, fontWeight: 600, cursor: "pointer",
+                            display: "flex", alignItems: "center", justifyContent: "center", gap: 5,
+                            transition: "all 0.15s",
+                          }}
+                        >
+                          {t === "pie"
+                            ? <><FaChartLine size={11} /> Pie</>
+                            : <><FaChartBar size={11} /> Bar</>}
+                        </button>
+                      ))}
+                    </div>
+                  </motion.div>
+
+                  {/* Chart */}
+                  <motion.div variants={{ hidden: { opacity: 0, scale: 0.95 }, visible: { opacity: 1, scale: 1 } }}>
+                    <div style={{ ...S.card, padding: "12px 8px" }}>
+                      <div
+                        style={{
+                          fontSize: 9.5, fontWeight: 700, color: TOKEN.textSub,
+                          marginBottom: 8, letterSpacing: "0.07em", textTransform: "uppercase",
+                          display: "flex", alignItems: "center", gap: 5,
+                        }}
+                      >
+                        <span style={{ width: 5, height: 5, borderRadius: "50%", background: TOKEN.accent, display: "inline-block" }} />
+                        {visualizationTitle || "Results"}
+                      </div>
+                      <div style={{ width: "100%", height: 260, position: 'relative' }}>
+                        {chartType === "pie" ? (
+                          <PieChartJS data={chartJsData} options={{ ...chartJsOptions, plugins: { ...chartJsOptions.plugins, legend: { ...chartJsOptions.plugins.legend, display: true } } } as any} />
+                        ) : (
+                          <BarChartJS data={chartJsData} options={{ ...chartJsOptions, plugins: { ...chartJsOptions.plugins, legend: { ...chartJsOptions.plugins.legend, display: false } } } as any} />
+                        )}
+                      </div>
+                    </div>
+                  </motion.div>
+
+                  {/* Stat cards */}
+                  <motion.div
+                    variants={{ hidden: { opacity: 0 }, visible: { opacity: 1, transition: { staggerChildren: 0.05 } } }}
+                    style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 7 }}
+                  >
+                    {chartData.map((d: ChartDatum) => (
+                      <motion.div
+                        key={d.name}
+                        variants={{ hidden: { opacity: 0, x: -10 }, visible: { opacity: 1, x: 0 } }}
+                        whileHover={{ scale: 1.03 }}
+                        style={{
+                          background: TOKEN.bgSurface, border: `1px solid ${TOKEN.border}`,
+                          borderRadius: 9, padding: "9px 11px",
+                          borderLeft: `3px solid ${d.fill}`,
+                        }}
+                      >
+                        <div style={{ fontSize: 10, color: TOKEN.textMuted, marginBottom: 3 }}>{d.name}</div>
+                        <div style={{ fontSize: 19, fontWeight: 700, color: TOKEN.text }}>{d.value}</div>
+                      </motion.div>
+                    ))}
+                  </motion.div>
+
+                  {/* Download & Copy Percents */}
+                  {percentageItems.length > 0 && (
+                    <motion.div variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }} style={{ display: "grid", gap: 6 }}>
+                      {percentageItems.map((item: string) => (
+                        <motion.button
+                          key={item}
+                          whileHover={{ scale: 1.01, backgroundColor: "#06b6d4", color: "#fff" }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={() => onCopyPercentageItem(item)}
+                          style={{
+                            ...S.btn("#0891b2"),
+                            width: "100%", padding: "8px 10px",
+                            fontSize: 11.5, textAlign: "left",
+                            justifyContent: "flex-start", whiteSpace: "normal",
+                            lineHeight: 1.35, cursor: "pointer"
+                          }}
+                          title={item}
+                        >
+                          {`CTC: ${item}`}
+                        </motion.button>
+                      ))}
+                    </motion.div>
+                  )}
+
+                  <motion.button
+                    variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}
+                    whileHover={{ scale: loading ? 1 : 1.02 }}
+                    whileTap={{ scale: loading ? 1 : 0.98 }}
+                    disabled={loading}
+                    style={{
+                      ...S.btn(loading ? TOKEN.bgDeep : TOKEN.accent),
+                      color: loading ? TOKEN.textMuted : "#fff",
+                      width: "100%", padding: "9px 0",
+                      fontSize: 12, opacity: loading ? 0.7 : 1,
+                      cursor: loading ? "not-allowed" : "pointer",
+                      display: "flex", alignItems: "center", justifyContent: "center", gap: 6
+                    }}
+                  >
+                    {loading
+                      ? <><FaSpinner style={{ animation: "spin 1s linear infinite" }} size={12} /> Preparing…</>
+                      : <><FiDownload size={12} /> Download Chart</>}
+                  </motion.button>
+                </motion.div>
+              )}
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -882,14 +927,14 @@ function SamplePickerModal({ open, title, samples, onClose, onSelect }: {
       >
         <div
           style={{
-            padding: "18px 24px", 
+            padding: "18px 24px",
             borderBottom: "1px solid rgba(226, 232, 240, 0.6)",
             background: "rgba(248, 250, 252, 0.8)",
-            fontSize: 16, 
-            fontWeight: 700, 
+            fontSize: 16,
+            fontWeight: 700,
             color: TOKEN.text,
-            display: "flex", 
-            justifyContent: "space-between", 
+            display: "flex",
+            justifyContent: "space-between",
             alignItems: "center",
           }}
         >
@@ -897,15 +942,15 @@ function SamplePickerModal({ open, title, samples, onClose, onSelect }: {
           <button
             onClick={onClose}
             style={{
-              width: 32, 
-              height: 32, 
+              width: 32,
+              height: 32,
               borderRadius: 8,
-              background: "rgba(248, 250, 252, 0.5)", 
+              background: "rgba(248, 250, 252, 0.5)",
               border: "1px solid rgba(226, 232, 240, 0.6)",
-              color: TOKEN.textSub, 
+              color: TOKEN.textSub,
               cursor: "pointer",
-              display: "flex", 
-              alignItems: "center", 
+              display: "flex",
+              alignItems: "center",
               justifyContent: "center",
               transition: "all 0.2s",
             }}
@@ -923,10 +968,10 @@ function SamplePickerModal({ open, title, samples, onClose, onSelect }: {
         </div>
         <div style={{ padding: 16, overflowY: "auto", flex: 1 }}>
           {samples.length === 0 ? (
-            <div style={{ 
-              fontSize: 13, 
-              color: TOKEN.textMuted, 
-              padding: "24px 16px", 
+            <div style={{
+              fontSize: 13,
+              color: TOKEN.textMuted,
+              padding: "24px 16px",
               textAlign: "center",
               background: "rgba(248, 250, 252, 0.5)",
               borderRadius: 12,
@@ -940,14 +985,14 @@ function SamplePickerModal({ open, title, samples, onClose, onSelect }: {
                   key={s.path}
                   onClick={() => onSelect(s)}
                   style={{
-                    width: "100%", 
+                    width: "100%",
                     textAlign: "left",
-                    border: "1px solid rgba(226, 232, 240, 0.8)", 
+                    border: "1px solid rgba(226, 232, 240, 0.8)",
                     borderRadius: 12,
-                    background: "rgba(255, 255, 255, 0.7)", 
+                    background: "rgba(255, 255, 255, 0.7)",
                     padding: "14px 16px",
-                    cursor: "pointer", 
-                    fontSize: 13, 
+                    cursor: "pointer",
+                    fontSize: 13,
                     fontWeight: 600,
                     color: TOKEN.text,
                     transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
@@ -986,16 +1031,16 @@ export default function ToolsContent() {
   const [trialsExhausted, setTrialsExhausted] = useState(false);
   const [showNoTrialsModal, setShowNoTrialsModal] = useState(false);
   const [isRefreshingTrial, setIsRefreshingTrial] = useState(false);
-  
+
   // Docker image setup state
   const [showImageSetupModal, setShowImageSetupModal] = useState(false);
   const [imageSetupLoading, setImageSetupLoading] = useState(false);
   const [imageSetupStatus, setImageSetupStatus] = useState("Checking tool configuration...");
   const [imageSetupProgress, setImageSetupProgress] = useState(0);
   const [isStoppingSetup, setIsStoppingSetup] = useState(false);
-  const DOCKER_IMAGE_NAME = "rajeshbyreddy95/trustinn-tools:19.0.0";
-  
-  
+  const DOCKER_IMAGE_NAME = "rajeshbyreddy95/trustinn-tools:26.0.1";
+
+
   // Validate token and check trial/premium eligibility (REAL-TIME from backend)
   const validateTokenAndCheckEligibility = async (type: Tab, onError: (msg: string) => void): Promise<boolean> => {
     try {
@@ -1007,12 +1052,12 @@ export default function ToolsContent() {
 
       // ✅ Add cache-busting parameters and headers to force fresh data from backend
       const timestamp = Date.now();
-      
+
       // ✅ Determine API endpoint based on environment
       // In packaged Electron app (file:// protocol), call NitMiner API directly
       // In dev mode (localhost), can use local proxy
       let apiUrl = `/api/auth/validate-token?t=${timestamp}`;
-      
+
       if (typeof window !== 'undefined' && window.location.protocol === 'file:') {
         // Packaged Electron app - call NitMiner API directly
         const NITMINER_API = process.env.REACT_APP_NITMINER_API || 'https://api.nitminer.com';
@@ -1068,7 +1113,7 @@ export default function ToolsContent() {
         console.log("[EXEC] User not eligible - no trials and not premium");
         setTrialsExhausted(true);  // ← Update UI immediately
         setShowNoTrialsModal(true);  // ← Show modal card
-        
+
         // Remove Docker image immediately if user has exhausted trials
         try {
           console.log("[EXEC] Removing Docker image due to trial exhaustion");
@@ -1079,7 +1124,7 @@ export default function ToolsContent() {
         } catch (error) {
           console.warn("[EXEC] Failed to remove Docker image:", error);
         }
-        
+
         return false;
       }
 
@@ -1105,10 +1150,10 @@ export default function ToolsContent() {
   // Refresh trial status manually
   const refreshTrialStatus = async () => {
     if (isRefreshingTrial) return;
-    
+
     setIsRefreshingTrial(true);
     try {
-      const isEligible = await validateTokenAndCheckEligibility(currentTab, () => {});
+      const isEligible = await validateTokenAndCheckEligibility(currentTab, () => { });
       if (isEligible) {
         console.log("[REFRESH] ✅ Trial status refreshed - user is eligible");
         mockAppendOutput(currentTab, "✅ Trial status refreshed successfully!");
@@ -1138,7 +1183,7 @@ export default function ToolsContent() {
       // Check if image exists
       console.log("[DOCKER] Checking if image exists...");
       const checkResult = await window.electronAPI?.checkDockerImageExists?.(DOCKER_IMAGE_NAME);
-      
+
       if (!checkResult || !checkResult.ok) {
         console.error("[DOCKER] Failed to check image:", checkResult?.error);
         setImageSetupStatus("Error checking configuration");
@@ -1159,9 +1204,9 @@ export default function ToolsContent() {
       console.log("[DOCKER] Image not found, pulling...");
       setImageSetupProgress(5);
       setImageSetupStatus("Downloading tool configuration...");
-      
+
       const pullResult = await window.electronAPI?.pullDockerImage?.(DOCKER_IMAGE_NAME);
-      
+
       if (!pullResult || !pullResult.ok) {
         console.error("[DOCKER] Failed to pull image:", pullResult?.error);
         if (pullResult?.error?.toLowerCase().includes("cancelled")) {
@@ -1220,7 +1265,7 @@ export default function ToolsContent() {
       }
 
       console.log("[TRIAL] Deducting 1 trial from user account");
-      
+
       // ✅ Determine API endpoint based on environment
       // In packaged Electron app (file:// protocol), call NitMiner API directly
       // In dev mode (localhost), can use local proxy
@@ -1294,8 +1339,8 @@ export default function ToolsContent() {
       return false;
     }
   };
-  
-  
+
+
   const [currentTab, setCurrentTab] = useState<Tab>("c");
   const [inputMode, setInputMode] = useState<InputMode>("file");
   const [cTool, setCTool] = useState("");
@@ -1406,7 +1451,7 @@ export default function ToolsContent() {
         }
 
         // Token exists, but live backend validation is the only source of truth
-        const isEligible = await validateTokenAndCheckEligibility("c", () => {});
+        const isEligible = await validateTokenAndCheckEligibility("c", () => { });
         setIsAuthenticated(true);
         console.log("[ToolsContent] Session validated against backend");
 
@@ -1442,14 +1487,14 @@ export default function ToolsContent() {
     const handleLiveOutput = (payload: { language: string; stream: string; data: string }) => {
       const { language, data } = payload;
       const validTabs: Tab[] = ["c", "java", "python", "solidity"];
-      
+
       // CRITICAL: Don't accept output if process was stopped by user
       // This prevents infinite state updates that freeze the UI
       if (stopRequestedRef.current) {
         console.log("[OUTPUT] Ignoring output after stop requested");
         return;
       }
-      
+
       if (validTabs.includes(language as Tab)) {
         setTerminalOutputs((prev) => {
           const LIMIT = 50000;
@@ -1519,12 +1564,12 @@ export default function ToolsContent() {
   const stopExecution = (reason?: string) => {
     // Stop immediately - set states first, then clean up
     const wasRunning = loading || isCompiling;
-    
+
     console.log("[UI-STOP] Stop called - wasRunning:", wasRunning, "reason:", reason, "loading:", loading, "isCompiling:", isCompiling, "pendingCount:", pendingPromisesRef.current.length);
-    
+
     // Set abort flag FIRST
     stopRequestedRef.current = true;
-    
+
     // Reject any pending promises from compilation/execution
     pendingPromisesRef.current.forEach(({ reject }) => {
       try {
@@ -1534,7 +1579,7 @@ export default function ToolsContent() {
       }
     });
     pendingPromisesRef.current = [];
-    
+
     // Clear all pending timers - this is critical
     timerIdsRef.current.forEach(id => {
       try {
@@ -1544,7 +1589,7 @@ export default function ToolsContent() {
       }
     });
     timerIdsRef.current = [];
-    
+
     // Use flushSync to ensure CRITICAL state updates happen immediately on the DOM
     // This prevents the UI from freezing when stopping execution
     flushSync(() => {
@@ -1552,28 +1597,28 @@ export default function ToolsContent() {
       setIsCompiling(false);
       setPercentageItems([]);
     });
-    
+
     // Add output message SEPARATELY (outside of flushSync) to avoid nested state conflicts
     if (wasRunning && reason) {
       mockAppendOutput(currentTab, `🛑 ${reason}`);
     } else if (!wasRunning) {
       mockAppendOutput(currentTab, `ℹ️ No process running to stop`);
     }
-    
+
     console.log("[UI-STOP] State flushed - UI should be responsive now");
-    
+
     // Now try to stop the backend process with timeout - don't let it hang the UI
     if (window.electronAPI?.stopRun) {
       try {
         // Set a very short timeout so we don't wait forever for the backend
         const stopPromise = window.electronAPI.stopRun();
-        const stopTimeout = new Promise((resolve) => 
+        const stopTimeout = new Promise((resolve) =>
           setTimeout(() => {
             console.warn("[UI-STOP] Backend stop timeout - ignoring");
             resolve({ ok: false, stopped: false, message: "timeout" });
           }, 1000)
         );
-        
+
         // Don't await - just fire and forget
         Promise.race([stopPromise, stopTimeout]).then((result: any) => {
           console.log("[UI-STOP] Backend stop result:", result);
@@ -1585,15 +1630,15 @@ export default function ToolsContent() {
         }).catch((error) => {
           console.error("[UI-STOP] Failed to stop backend:", error);
         });
-      } catch (error) { 
+      } catch (error) {
         console.error("[UI-STOP] Failed to stop backend:", error);
       }
     } else {
       console.warn("[UI-STOP] electronAPI.stopRun not available");
     }
-    
+
     console.log("[UI-STOP] Stop execution complete - UI should be responsive now");
-    
+
     // Reset the stop flag after longer delay to ensure backend output stops
     // This prevents stale output events from updating state after stop
     setTimeout(() => {
@@ -1648,7 +1693,7 @@ export default function ToolsContent() {
       console.log("[SAMPLES] Eligibility check error message:", msg);
       mockAppendOutput(currentTab, msg);
     });
-    
+
     if (!isEligible) {
       console.log("[SAMPLES] User not eligible - aborting sample load");
       console.log("[SAMPLES] trialsExhausted state should be true, showNoTrialsModal should be true");
@@ -1879,10 +1924,10 @@ export default function ToolsContent() {
       // Even for compact tools, show that we're starting
       mockAppendOutput(type, `[EXEC] Analyzing ${type.toUpperCase()} code...`);
     }
-    
+
     // Notify user that we're checking Docker image availability
     mockAppendOutput(type, `[DOCKER] Checking Docker image availability...`);
-    
+
     if (!window.electronAPI?.runTool) {
       mockAppendOutput(type, "❌ Tool execution unavailable. Electron IPC bridge not found.");
       setLoading(false);
@@ -1894,12 +1939,12 @@ export default function ToolsContent() {
       // Create a wrapper Promise that can be aborted
       let resolveWrapper: ((value: any) => void) | null = null;
       let rejectWrapper: ((error: any) => void) | null = null;
-      
+
       const abortablePromise = new Promise((resolve, reject) => {
         resolveWrapper = resolve;
         rejectWrapper = reject;
       });
-      
+
       // Add the handlers to the pending list so stopExecution can abort it
       if (resolveWrapper && rejectWrapper) {
         pendingPromisesRef.current.push({
@@ -1907,7 +1952,7 @@ export default function ToolsContent() {
           reject: rejectWrapper,
         });
       }
-      
+
       // Add generous 2-hour timeout for security analysis tools (can take a long time)
       const backendTimeoutMs = 2 * 60 * 60 * 1000; // 2 hours
       const frontendTimeoutPromise = new Promise((_, reject) => {
@@ -1936,14 +1981,14 @@ export default function ToolsContent() {
         abortablePromise,
         frontendTimeoutPromise,
       ]) as any;
-      
+
       // Remove from pending if successful
       pendingPromisesRef.current = [];
-      
+
     } catch (error) {
       // Remove from pending on error
       pendingPromisesRef.current = [];
-      
+
       if (stopRequestedRef.current) {
         console.log("[EXEC] Tool execution was stopped by user");
         mockAppendOutput(type, "🛑 Tool execution stopped");
@@ -1993,120 +2038,120 @@ export default function ToolsContent() {
         ];
       }
     } else if (currentTool === DSE_PRUNING_TOOL) {
-        displayOutput = extractDsePruningSummary(rawOutput);
-        const metrics = parseDynamicSymbolicMetrics(rawOutput);
-        nextTitle = "DSE with Pruning Analytics";
-        if (metrics) {
-          nextChartData = dynamicSymbolicMetricsToChartData(metrics);
-          nextPercentageItems = [
-            `ICov: ${metrics.icovPercent}%`,
-            `BCov: ${metrics.bcovPercent}%`,
-            `TSolver: ${metrics.tsolverPercent}%`,
-          ];
-        }
-      } else if (currentTool === ADVANCED_COVERAGE_TOOL) {
-        displayOutput = extractAdvancedCoverageSummary(rawOutput);
-        const metrics = parseAdvancedCoverageMetrics(displayOutput);
-        nextTitle = "Advanced Coverage Analytics";
-        if (metrics) {
-          nextChartData = advancedCoverageToChartData(metrics);
-          nextPercentageItems = [
-            `MC/DC Score: ${metrics.mcdcScore}`,
-            `SC-MCC Score: ${metrics.scmccScore}`,
-          ];
-        }
-      } else if (currentTool === MUTATION_TESTING_TOOL) {
-        displayOutput = extractMutationTestingSummary(rawOutput);
-        const metrics = parseMutationTestingMetrics(displayOutput);
-        nextTitle = "Mutation Testing Analytics";
-        if (metrics) {
-          nextChartData = mutationTestingToChartData(metrics);
-          nextPercentageItems = [`Mutation Score: ${metrics.score}`];
-        }
-      } else if (currentTool === JBMC_TOOL) {
-        displayOutput = extractJbmcSummary(rawOutput);
-        const metrics = parseJbmcMetrics(displayOutput);
-        nextTitle = "JBMC Assertion Analytics";
-        if (metrics) {
-          nextChartData = jbmcToChartData(metrics);
-          nextPercentageItems = [`Conditional Coverage: ${metrics.conditionalCoverage}%`];
-        }
-      } else if (currentTool === PYTHON_FUZZ_TOOL) {
-        displayOutput = extractPythonFuzzSummary(rawOutput);
-        const metrics = parsePythonFuzzMetrics(displayOutput);
-        nextTitle = "Condition Coverage Fuzzing Analytics";
-        if (metrics) {
-          nextChartData = pythonFuzzToChartData(metrics);
-          nextPercentageItems = [`Conditional Coverage: ${metrics.conditionalCoverage}%`];
-        }
-      } else if (currentTool === VERISOL_TOOL) {
-        displayOutput = rawOutput; // Show full output for VeriSol without trimming
-        const metrics = parseVeriSolMetrics(rawOutput);
-        nextTitle = "VeriSol Analytics";
-        if (metrics) {
-          nextChartData = veriSolToChartData(metrics);
-          nextPercentageItems = [`Condition Coverage: ${metrics.coverage}%`];
-        }
+      displayOutput = extractDsePruningSummary(rawOutput);
+      const metrics = parseDynamicSymbolicMetrics(rawOutput);
+      nextTitle = "DSE with Pruning Analytics";
+      if (metrics) {
+        nextChartData = dynamicSymbolicMetricsToChartData(metrics);
+        nextPercentageItems = [
+          `ICov: ${metrics.icovPercent}%`,
+          `BCov: ${metrics.bcovPercent}%`,
+          `TSolver: ${metrics.tsolverPercent}%`,
+        ];
       }
+    } else if (currentTool === ADVANCED_COVERAGE_TOOL) {
+      displayOutput = extractAdvancedCoverageSummary(rawOutput);
+      const metrics = parseAdvancedCoverageMetrics(displayOutput);
+      nextTitle = "Advanced Coverage Analytics";
+      if (metrics) {
+        nextChartData = advancedCoverageToChartData(metrics);
+        nextPercentageItems = [
+          `MC/DC Score: ${metrics.mcdcScore}`,
+          `SC-MCC Score: ${metrics.scmccScore}`,
+        ];
+      }
+    } else if (currentTool === MUTATION_TESTING_TOOL) {
+      displayOutput = extractMutationTestingSummary(rawOutput);
+      const metrics = parseMutationTestingMetrics(displayOutput);
+      nextTitle = "Mutation Testing Analytics";
+      if (metrics) {
+        nextChartData = mutationTestingToChartData(metrics);
+        nextPercentageItems = [`Mutation Score: ${metrics.score}`];
+      }
+    } else if (currentTool === JBMC_TOOL) {
+      displayOutput = extractJbmcSummary(rawOutput);
+      const metrics = parseJbmcMetrics(displayOutput);
+      nextTitle = "JBMC Assertion Analytics";
+      if (metrics) {
+        nextChartData = jbmcToChartData(metrics);
+        nextPercentageItems = [`Conditional Coverage: ${metrics.conditionalCoverage}%`];
+      }
+    } else if (currentTool === PYTHON_FUZZ_TOOL) {
+      displayOutput = extractPythonFuzzSummary(rawOutput);
+      const metrics = parsePythonFuzzMetrics(displayOutput);
+      nextTitle = "Condition Coverage Fuzzing Analytics";
+      if (metrics) {
+        nextChartData = pythonFuzzToChartData(metrics);
+        nextPercentageItems = [`Conditional Coverage: ${metrics.conditionalCoverage}%`];
+      }
+    } else if (currentTool === VERISOL_TOOL) {
+      displayOutput = rawOutput; // Show full output for VeriSol without trimming
+      const metrics = parseVeriSolMetrics(rawOutput);
+      nextTitle = "VeriSol Analytics";
+      if (metrics) {
+        nextChartData = veriSolToChartData(metrics);
+        nextPercentageItems = [`Condition Coverage: ${metrics.coverage}%`];
+      }
+    }
 
-      if (displayOutput) {
-        displayOutput.split("\n").forEach((l: string) => { if (l.trim()) mockAppendOutput(type, l); });
-      } else if (rawOutput && rawOutput.trim()) {
-        // If extraction didn't work, show raw output
-        mockAppendOutput(type, "[Raw Output]");
-        rawOutput.split("\n").forEach((l: string) => { if (l.trim()) mockAppendOutput(type, l); });
-      }
+    if (displayOutput) {
+      displayOutput.split("\n").forEach((l: string) => { if (l.trim()) mockAppendOutput(type, l); });
+    } else if (rawOutput && rawOutput.trim()) {
+      // If extraction didn't work, show raw output
+      mockAppendOutput(type, "[Raw Output]");
+      rawOutput.split("\n").forEach((l: string) => { if (l.trim()) mockAppendOutput(type, l); });
+    }
 
-      setChartData(nextChartData);
-      setVisualizationTitle(nextTitle);
-      setPercentageItems(nextPercentageItems);
+    setChartData(nextChartData);
+    setVisualizationTitle(nextTitle);
+    setPercentageItems(nextPercentageItems);
 
-      // Check if process was stopped by user
-      if (stopRequestedRef.current) {
-        console.log("[EXEC] Process was stopped by user request");
-        mockAppendOutput(type, "🛑 Tool execution stopped");
-        setLoading(false);
-        // Reset stop flag
-        setTimeout(() => {
-          stopRequestedRef.current = false;
-        }, 100);
-        return;
-      }
-
-      // Show output first, then status
-      if (result.output) {
-        // Has output - execution happened (successful execution)
-        if (!compactTerminalOutput) {
-          mockAppendOutput(type, "✅ Execution completed.");
-        }
-        
-        // Show where results are saved
-        if (result.resultsDir) {
-          mockAppendOutput(type, `📁 Results saved to: ${result.resultsDir}`);
-        }
-        
-        // Only deduct trial if execution happened (not if compilation failed)
-        if (result.trialDeducted !== false) {
-          await deductTrialAndCheckStatus();
-        }
-      } else if (!result.ok) {
-        // No output and not ok - actual failure
-        mockAppendOutput(type, `❌ Failed${result.error ? `: ${result.error}` : ""}`);
-      }
-      
-      // Clean up temp file if it was created
-      const tempFilePath = tempFilePaths[type];
-      if (tempFilePath && inputMode === "code") {
-        try {
-          await window.electronAPI?.deleteTempFile(tempFilePath);
-          setTempFilePaths((prev) => ({ ...prev, [type]: "" }));
-        } catch (error) {
-          // Silently fail if cleanup doesn't work
-          console.warn("Failed to clean up temp file:", error);
-        }
-      }
-      
+    // Check if process was stopped by user
+    if (stopRequestedRef.current) {
+      console.log("[EXEC] Process was stopped by user request");
+      mockAppendOutput(type, "🛑 Tool execution stopped");
       setLoading(false);
+      // Reset stop flag
+      setTimeout(() => {
+        stopRequestedRef.current = false;
+      }, 100);
+      return;
+    }
+
+    // Show output first, then status
+    if (result.output) {
+      // Has output - execution happened (successful execution)
+      if (!compactTerminalOutput) {
+        mockAppendOutput(type, "✅ Execution completed.");
+      }
+
+      // Show where results are saved
+      if (result.resultsDir) {
+        mockAppendOutput(type, `📁 Results saved to: ${result.resultsDir}`);
+      }
+
+      // Only deduct trial if execution happened (not if compilation failed)
+      if (result.trialDeducted !== false) {
+        await deductTrialAndCheckStatus();
+      }
+    } else if (!result.ok) {
+      // No output and not ok - actual failure
+      mockAppendOutput(type, `❌ Failed${result.error ? `: ${result.error}` : ""}`);
+    }
+
+    // Clean up temp file if it was created
+    const tempFilePath = tempFilePaths[type];
+    if (tempFilePath && inputMode === "code") {
+      try {
+        await window.electronAPI?.deleteTempFile(tempFilePath);
+        setTempFilePaths((prev) => ({ ...prev, [type]: "" }));
+      } catch (error) {
+        // Silently fail if cleanup doesn't work
+        console.warn("Failed to clean up temp file:", error);
+      }
+    }
+
+    setLoading(false);
   };
 
   const compileCode = async (type: Tab) => {
@@ -2213,7 +2258,7 @@ export default function ToolsContent() {
     const params = type === "c" ? cParams : type === "solidity" ? solidityParams : "{}";
 
     mockAppendOutput(type, `[Compilation] Compiling and executing ${type.toUpperCase()} code...`);
-    
+
     // Notify user that we're checking Docker image availability
     mockAppendOutput(type, `[DOCKER] Checking Docker image availability...`);
 
@@ -2228,12 +2273,12 @@ export default function ToolsContent() {
       // Create a wrapper Promise that can be aborted
       let resolveWrapper: ((value: any) => void) | null = null;
       let rejectWrapper: ((error: any) => void) | null = null;
-      
+
       const abortablePromise = new Promise((resolve, reject) => {
         resolveWrapper = resolve;
         rejectWrapper = reject;
       });
-      
+
       // Add the handlers to the pending list so stopExecution can abort it
       if (resolveWrapper && rejectWrapper) {
         pendingPromisesRef.current.push({
@@ -2241,7 +2286,7 @@ export default function ToolsContent() {
           reject: rejectWrapper,
         });
       }
-      
+
       // Add 35-second timeout on frontend (backend is 30s, +5s buffer)
       const frontendTimeoutPromise = new Promise((_, reject) => {
         const timeoutId = setTimeout(() => {
@@ -2281,14 +2326,14 @@ export default function ToolsContent() {
         abortablePromise,
         frontendTimeoutPromise,
       ]) as any;
-      
+
       // Remove from pending if successful
       pendingPromisesRef.current = [];
-      
+
     } catch (error) {
       // Remove from pending on error
       pendingPromisesRef.current = [];
-      
+
       if (stopRequestedRef.current) {
         console.log("[COMPILE] Compilation was stopped by user");
         mockAppendOutput(type, "🛑 Compilation stopped");
@@ -2311,7 +2356,7 @@ export default function ToolsContent() {
       }, 100);
       return;
     }
-    
+
     if (result.output) {
       // Has output - execution happened (successful execution)
       if (result.output.includes("\n")) {
@@ -2322,7 +2367,7 @@ export default function ToolsContent() {
       if (!compactTerminalOutput) {
         mockAppendOutput(type, "✅ Execution completed.");
       }
-      
+
       // Only deduct trial if execution happened (not if compilation failed)
       if (result.trialDeducted !== false) {
         await deductTrialAndCheckStatus();
@@ -2336,12 +2381,12 @@ export default function ToolsContent() {
   };
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(terminalOutputs[currentTab] || "").catch(() => {});
+    navigator.clipboard.writeText(terminalOutputs[currentTab] || "").catch(() => { });
   };
 
   const copyPercentageItem = (item: string) => {
     if (!item) return;
-    navigator.clipboard.writeText(item).catch(() => {});
+    navigator.clipboard.writeText(item).catch(() => { });
   };
 
   const terminalLines = (terminalOutputs[currentTab] || "").split("\n");
@@ -2421,7 +2466,7 @@ export default function ToolsContent() {
   /* ────────────────────────────────────────────────────────────
      RENDER
   ──────────────────────────────────────────────────────────── */
-  
+
   // Loading screen
   if (authLoading) {
     return (
@@ -2433,8 +2478,8 @@ export default function ToolsContent() {
           width: 48, height: 48, borderRadius: "50%", border: "3px solid #e5e7eb",
           borderTopColor: "#6366f1", animation: "spin 0.8s linear infinite",
         }} />
-        <div style={{fontSize: 18, fontWeight: 800, color: "#111827"}}>TrustInn Initializing</div>
-        <div style={{fontSize: 13, color: "#9ca3af"}}>Validating your session...</div>
+        <div style={{ fontSize: 18, fontWeight: 800, color: "#111827" }}>TrustInn Initializing</div>
+        <div style={{ fontSize: 13, color: "#9ca3af" }}>Validating your session...</div>
         <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
       </div>
     );
@@ -2448,9 +2493,9 @@ export default function ToolsContent() {
         position: "fixed", inset: 0, background: "rgba(255,255,255,0.95)", zIndex: 100,
         display: "flex", alignItems: "center", justifyContent: "center", flexDirection: "column", gap: 20, padding: 20,
       }}>
-        <div style={{textAlign: "center"}}>
-          <div style={{fontSize: 24, fontWeight: 800, color: "#111827", marginBottom: 8}}>⚠️ Session Expired</div>
-          <div style={{fontSize: 14, color: "#6b7280", marginBottom: 20}}>Your session data has been cleared. Please login again to continue.</div>
+        <div style={{ textAlign: "center" }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#111827", marginBottom: 8 }}>⚠️ Session Expired</div>
+          <div style={{ fontSize: 14, color: "#6b7280", marginBottom: 20 }}>Your session data has been cleared. Please login again to continue.</div>
           <button onClick={() => void navigateToRoute("/")} style={{
             padding: "10px 20px", background: "linear-gradient(135deg,#6366f1,#8b5cf6)",
             border: "none", borderRadius: 8, color: "#fff", fontSize: 14, fontWeight: 700,
@@ -2530,158 +2575,157 @@ export default function ToolsContent() {
       )}
 
       {/* ── Modern Header with Glassmorphism ── */}
-     <header
-  style={{
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 16,
-    flexWrap: "wrap",
-    background: "rgba(255, 255, 255, 0.92)",
-    backdropFilter: "blur(24px)",
-    WebkitBackdropFilter: "blur(24px)",
-    border: "1px solid rgba(226, 232, 240, 0.85)",
-    borderRadius: 24,
-    padding: "20px 28px",
-    boxShadow: `
+      <header
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
+          flexWrap: "wrap",
+          background: "rgba(255, 255, 255, 0.92)",
+          backdropFilter: "blur(24px)",
+          WebkitBackdropFilter: "blur(24px)",
+          border: "1px solid rgba(226, 232, 240, 0.85)",
+          borderRadius: 24,
+          padding: "20px 28px",
+          boxShadow: `
       0 10px 30px -10px rgba(0, 0, 0, 0.08),
       0 4px 12px -2px rgba(99, 102, 241, 0.12)
     `,
-    flexShrink: 0,
-    position: "relative",
-    overflow: "hidden",
-  }}
->
-  {/* Subtle gradient overlay at top */}
-  <div
-    style={{
-      position: "absolute",
-      inset: 0,
-      background: "linear-gradient(to bottom, rgba(99,102,241,0.04), transparent)",
-      pointerEvents: "none",
-      borderRadius: 24,
-    }}
-  />
+          flexShrink: 0,
+          position: "relative",
+          overflow: "hidden",
+        }}
+      >
+        {/* Subtle gradient overlay at top */}
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(to bottom, rgba(99,102,241,0.04), transparent)",
+            pointerEvents: "none",
+            borderRadius: 24,
+          }}
+        />
 
-  <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
-    {/* Logo Container - Enhanced */}
-    <div
-      style={{
-        width: 68,
-        height: 68,
-        background: TOKEN.accentGradient,
-        borderRadius: 18,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        boxShadow: `
+        <div style={{ display: "flex", alignItems: "center", gap: 16, minWidth: 0 }}>
+          {/* Logo Container - Enhanced */}
+          <div
+            style={{
+              width: 68,
+              height: 68,
+              background: TOKEN.accentGradient,
+              borderRadius: 18,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              boxShadow: `
           0 10px 20px rgba(99, 102, 241, 0.3),
           inset 0 -4px 8px rgba(255,255,255,0.4)
         `,
-        flexShrink: 0,
-        position: "relative",
-      }}
-    >
-      <div
-        style={{
-          width: 52,
-          height: 52,
-          // background: "rgba(255,255,255,0.15)",
-          borderRadius: 14,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Image
-          src={logoSrc}
-          alt="TrustInn logo"
-          width={46}
-          height={46}
-          priority
-          style={{ filter: "brightness(0) invert(1)" }}
-        />
-      </div>
-    </div>
+              flexShrink: 0,
+              position: "relative",
+            }}
+          >
+            <div
+              style={{
+                width: 52,
+                height: 52,
+                // background: "rgba(255,255,255,0.15)",
+                borderRadius: 14,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Image
+                src={logoSrc}
+                alt="TrustInn logo"
+                width={46}
+                height={46}
+                priority
+                style={{ filter: "brightness(0) invert(1)" }}
+              />
+            </div>
+          </div>
 
-    {/* Brand Text */}
-    <div style={{ minWidth: 0 }}>
-      <div
-        style={{
-          fontSize: 30,
-          fontWeight: 800,
-          background: TOKEN.accentGradient,
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          backgroundClip: "text",
-          lineHeight: 1.1,
-          letterSpacing: "-0.025em",
-        }}
-      >
-        TrustInn
-      </div>
-      <div
-        style={{
-          fontSize: 13.5,
-          color: TOKEN.textMuted,
-          fontWeight: 600,
-          marginTop: 3,
-          letterSpacing: "-0.01em",
-        }}
-      >
-        NITMiner Technologies Pvt. Ltd.
-      </div>
-    </div>
-  </div>
+          {/* Brand Text */}
+          <div style={{ minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 30,
+                fontWeight: 800,
+                background: TOKEN.accentGradient,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                backgroundClip: "text",
+                lineHeight: 1.1,
+                letterSpacing: "-0.025em",
+              }}
+            >
+              TrustInn
+            </div>
+            <div
+              style={{
+                fontSize: 13.5,
+                color: TOKEN.textMuted,
+                fontWeight: 600,
+                marginTop: 3,
+                letterSpacing: "-0.01em",
+              }}
+            >
+              NITMiner Technologies Pvt. Ltd.
+            </div>
+          </div>
+        </div>
 
-  {/* Navigation / Session Button - Premium Look */}
-  <nav className="flex items-center gap-3 flex-wrap">
-    {!authLoading && userData && (
-      <button
-        onClick={() => setShowSessionModal(true)}
-        className={`group flex items-center gap-3.5 px-5 py-3 rounded-2xl border transition-all duration-300 shadow-sm active:scale-[0.97] hover:shadow-xl
-          ${userData.isPremium 
-            ? "bg-gradient-to-r from-emerald-50 to-green-50 border-emerald-200 hover:border-emerald-300 hover:from-emerald-100 hover:to-green-100" 
-            : "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 hover:border-blue-300 hover:from-blue-100 hover:to-indigo-100"
-          }`}
-      >
-        {/* Icon with subtle animation */}
-        <div className="relative">
-          {userData.isPremium ? (
-            <Crown 
-              size={22} 
-              className="text-emerald-600 transition-transform group-hover:scale-110" 
-            />
-          ) : (
-            <Lock 
-              size={22} 
-              className="text-blue-600 transition-transform group-hover:scale-110" 
-            />
+        {/* Navigation / Session Button - Premium Look */}
+        <nav className="flex items-center gap-3 flex-wrap">
+          {!authLoading && userData && (
+            <button
+              onClick={() => setShowSessionModal(true)}
+              className={`group flex items-center gap-3.5 px-5 py-3 rounded-2xl border transition-all duration-300 shadow-sm active:scale-[0.97] hover:shadow-xl
+          ${userData.isPremium
+                  ? "bg-gradient-to-r from-emerald-50 to-green-50 border-emerald-200 hover:border-emerald-300 hover:from-emerald-100 hover:to-green-100"
+                  : "bg-gradient-to-r from-blue-50 to-indigo-50 border-blue-200 hover:border-blue-300 hover:from-blue-100 hover:to-indigo-100"
+                }`}
+            >
+              {/* Icon with subtle animation */}
+              <div className="relative">
+                {userData.isPremium ? (
+                  <Crown
+                    size={22}
+                    className="text-emerald-600 transition-transform group-hover:scale-110"
+                  />
+                ) : (
+                  <Lock
+                    size={22}
+                    className="text-blue-600 transition-transform group-hover:scale-110"
+                  />
+                )}
+              </div>
+
+              {/* Text Content */}
+              <div className="text-left leading-tight pr-1">
+                <div className="text-[10px] font-semibold tracking-[0.5px] text-gray-500 uppercase">
+                  SESSION
+                </div>
+                <div className={`text-sm font-semibold tracking-tight ${userData.isPremium ? "text-emerald-700" : "text-blue-700"
+                  }`}>
+                  {userData.isPremium ? "Premium Active" : "Free Session"}
+                </div>
+              </div>
+
+              {/* Subtle indicator dot for premium */}
+              {userData.isPremium && (
+                <div className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200 animate-pulse" />
+              )}
+            </button>
           )}
-        </div>
+          <CheckForUpdateButton />
+        </nav>
+      </header>
 
-        {/* Text Content */}
-        <div className="text-left leading-tight pr-1">
-          <div className="text-[10px] font-semibold tracking-[0.5px] text-gray-500 uppercase">
-            SESSION
-          </div>
-          <div className={`text-sm font-semibold tracking-tight ${
-            userData.isPremium ? "text-emerald-700" : "text-blue-700"
-          }`}>
-            {userData.isPremium ? "Premium Active" : "Free Session"}
-          </div>
-        </div>
-
-        {/* Subtle indicator dot for premium */}
-        {userData.isPremium && (
-          <div className="w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-emerald-200 animate-pulse" />
-        )}
-      </button>
-    )}
-    <CheckForUpdateButton />
-  </nav>
-</header>
-      
       {/* Session Info Modal */}
       <SessionCheckModal
         isOpen={showSessionModal}
@@ -2810,7 +2854,7 @@ export default function ToolsContent() {
             }}>
               You've used all your trial executions. <strong>Upgrade to Premium</strong> to unlock unlimited access to all tools.
             </p>
-            
+
             <div style={{
               background: "#f8fafc", borderRadius: 12, padding: 16, marginBottom: 24,
               border: "1px solid #e2e8f0", textAlign: "left"
@@ -2864,7 +2908,7 @@ export default function ToolsContent() {
       {/* ── Header with Refresh Button ── */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "12px 16px", 
+        padding: "12px 16px",
         background: "rgba(255, 255, 255, 0.7)",
         backdropFilter: "blur(10px)",
         WebkitBackdropFilter: "blur(10px)",
@@ -2902,13 +2946,13 @@ export default function ToolsContent() {
       <div
         style={{
           display: "grid", gridTemplateColumns: "repeat(4, 1fr)",
-          gap: 6, 
+          gap: 6,
           background: "rgba(255, 255, 255, 0.6)",
           backdropFilter: "blur(10px)",
           WebkitBackdropFilter: "blur(10px)",
           border: "1px solid rgba(226, 232, 240, 0.6)",
-          borderRadius: 16, 
-          padding: 6, 
+          borderRadius: 16,
+          padding: 6,
           flexShrink: 0,
           boxShadow: TOKEN.shadow,
         }}
@@ -2921,17 +2965,17 @@ export default function ToolsContent() {
               key={tab}
               onClick={() => switchTab(tab)}
               style={{
-                padding: "14px 0", 
-                borderRadius: 12, 
+                padding: "14px 0",
+                borderRadius: 12,
                 border: "none",
-                fontSize: 15, 
+                fontSize: 15,
                 fontWeight: active ? 700 : 600,
                 cursor: "pointer",
                 background: active ? TOKEN.accentGradient : "rgba(255, 255, 255, 0.4)",
                 color: active ? "#ffffff" : TOKEN.textSub,
-                display: "flex", 
-                alignItems: "center", 
-                justifyContent: "center", 
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
                 gap: 8,
                 transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
                 boxShadow: active ? TOKEN.shadowMd : "0 1px 2px rgba(0,0,0,0.05)",
@@ -3126,14 +3170,14 @@ export default function ToolsContent() {
                   {(currentTab === "solidity" && soliditySourceMode === "folder"
                     ? selectedLocalFolderPath
                     : selectedLocalFilePath[currentTab] || selectedSamplePath[currentTab]) && (
-                    <div style={{ padding: "7px 10px", borderRadius: 7, border: `1px solid ${TOKEN.border}`, background: TOKEN.bgSurface, fontSize: 10.5, color: TOKEN.textSub, wordBreak: "break-all" }}>
-                      {currentTab === "solidity" && soliditySourceMode === "folder" ? "📁" : "📄"} {getFileName(
-                        (currentTab === "solidity" && soliditySourceMode === "folder")
-                          ? selectedLocalFolderPath
-                          : (selectedLocalFilePath[currentTab] || selectedSamplePath[currentTab])
-                      )}
-                    </div>
-                  )}
+                      <div style={{ padding: "7px 10px", borderRadius: 7, border: `1px solid ${TOKEN.border}`, background: TOKEN.bgSurface, fontSize: 10.5, color: TOKEN.textSub, wordBreak: "break-all" }}>
+                        {currentTab === "solidity" && soliditySourceMode === "folder" ? "📁" : "📄"} {getFileName(
+                          (currentTab === "solidity" && soliditySourceMode === "folder")
+                            ? selectedLocalFolderPath
+                            : (selectedLocalFilePath[currentTab] || selectedSamplePath[currentTab])
+                        )}
+                      </div>
+                    )}
 
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                     <button onClick={loadSamplesForTool} disabled={isLoadingSamples} style={{ ...S.outlineBtn, width: "100%" }}>
@@ -3236,9 +3280,9 @@ export default function ToolsContent() {
 
             <span
               style={{
-                fontSize: 12, 
+                fontSize: 12,
                 color: "#94a3b8",
-                fontFamily: '"JetBrains Mono", monospace', 
+                fontFamily: '"JetBrains Mono", monospace',
                 flexShrink: 0,
                 fontWeight: 600,
                 letterSpacing: "0.02em",

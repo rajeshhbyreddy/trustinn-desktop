@@ -112,13 +112,13 @@ function parseUserAgent() {
   const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
   const browser = ua.includes('Firefox') ? 'Firefox'
     : ua.includes('Edg') ? 'Edge'
-    : ua.includes('Chrome') ? 'Chrome'
-    : ua.includes('Safari') ? 'Safari' : 'Unknown';
+      : ua.includes('Chrome') ? 'Chrome'
+        : ua.includes('Safari') ? 'Safari' : 'Unknown';
   const os = ua.includes('Windows') ? 'Windows'
     : ua.includes('Mac') ? 'macOS'
-    : ua.includes('Android') ? 'Android'
-    : ua.includes('iPhone') || ua.includes('iPad') ? 'iOS'
-    : ua.includes('Linux') ? 'Linux' : 'Unknown';
+      : ua.includes('Android') ? 'Android'
+        : ua.includes('iPhone') || ua.includes('iPad') ? 'iOS'
+          : ua.includes('Linux') ? 'Linux' : 'Unknown';
   return { browser, os };
 }
 
@@ -287,7 +287,7 @@ export default function NoAccessError() {
     }
     const data: any = await response.json();
     console.log('[LOGIN] Response status:', response.status, 'Data:', data);
-    
+
     if (response.status === 409 && (data as any)?.isDuplicate) {
       setDuplicateSessions(Array.isArray((data as any).existingSessions) ? (data as any).existingSessions : []);
       setPendingLoginPayload(payload);
@@ -295,16 +295,16 @@ export default function NoAccessError() {
       setDuplicateModalOpen(true);
       return;
     }
-    
+
     if (!response.ok) {
       console.error('[LOGIN] Response not ok, status:', response.status);
       throw new Error(data.error || data.message || 'Login failed. Please try again.');
     }
-    
+
     // Handle nested response structure where token/user are inside data.data
     const loginData = data.data || data;
     console.log('[LOGIN] Extracted login data:', loginData);
-    
+
     if (!loginData.token || !loginData.user) {
       console.error('[LOGIN] Missing token or user. Token:', !!loginData.token, 'User:', !!loginData.user);
       console.error('[LOGIN] Full response data:', data);
@@ -316,20 +316,20 @@ export default function NoAccessError() {
     sessionStorage.setItem('trustinn_user_id', loginData.user.id);
     sessionStorage.setItem('token_expires', expiryISO);
     sessionStorage.setItem('trustinn_user', JSON.stringify(loginData.user));
-    
+
     // Check if user has no trials and is not premium, then remove Docker images
     const { trialCount = 0, isPremium = false } = loginData.user;
     if (trialCount <= 0 && !isPremium) {
       console.log('[LOGIN] User has no trials and not premium. Removing Docker images.');
       try {
         // Remove trustinn tools image
-        const removeResult1 = await window.electronAPI?.removeDockerImage?.('rajeshbyreddy95/trustinn-tools:19.0.0');
+        const removeResult1 = await window.electronAPI?.removeDockerImage?.('rajeshbyreddy95/trustinn-tools:26.0.1');
         if (removeResult1?.ok) {
-          console.log('[LOGIN] Docker image rajeshbyreddy95/trustinn-tools:19.0.0 removed successfully');
+          console.log('[LOGIN] Docker image rajeshbyreddy95/trustinn-tools:26.0.1 removed successfully');
         } else {
           console.warn('[LOGIN] Failed to remove Docker image:', removeResult1?.error);
         }
-        
+
         // Remove welcome-to-docker image
         const removeResult2 = await window.electronAPI?.removeDockerImage?.('docker/welcome-to-docker:latest');
         if (removeResult2?.ok) {
@@ -342,7 +342,7 @@ export default function NoAccessError() {
         // Continue with login even if image removal fails
       }
     }
-    
+
     setSessionExpiry(expiryTime);
     setSuccess(true);
     setTimeout(() => {
@@ -433,13 +433,13 @@ export default function NoAccessError() {
           console.log('[LOGIN] User has no trials and not premium. Removing Docker images.');
           try {
             // Remove trustinn tools image
-            const removeResult1 = await window.electronAPI?.removeDockerImage?.('rajeshbyreddy95/trustinn-tools:19.0.0');
+            const removeResult1 = await window.electronAPI?.removeDockerImage?.('rajeshbyreddy95/trustinn-tools:26.0.1');
             if (removeResult1?.ok) {
-              console.log('[LOGIN] Docker image rajeshbyreddy95/trustinn-tools:19.0.0 removed successfully');
+              console.log('[LOGIN] Docker image rajeshbyreddy95/trustinn-tools:26.0.1 removed successfully');
             } else {
               console.warn('[LOGIN] Failed to remove Docker image:', removeResult1?.error);
             }
-            
+
             // Remove welcome-to-docker image
             const removeResult2 = await window.electronAPI?.removeDockerImage?.('docker/welcome-to-docker:latest');
             if (removeResult2?.ok) {
@@ -1015,16 +1015,16 @@ export default function NoAccessError() {
                 </div>
               </div>
               <div className="ti-modal-foot">
-                <button 
-                  className="ti-modal-cancel" 
-                  onClick={() => setDuplicateModalOpen(false)} 
+                <button
+                  className="ti-modal-cancel"
+                  onClick={() => setDuplicateModalOpen(false)}
                   disabled={duplicateLoading}
                 >
                   Cancel
                 </button>
-                <button 
-                  className="ti-modal-force" 
-                  onClick={handleForceLogoutAndContinue} 
+                <button
+                  className="ti-modal-force"
+                  onClick={handleForceLogoutAndContinue}
                   disabled={duplicateLoading}
                 >
                   {duplicateLoading ? (
@@ -1055,7 +1055,7 @@ export default function NoAccessError() {
                 <p className="ti-modal-desc" style={{ marginBottom: 20, color: '#64748b' }}>
                   Docker is required to run security analysis tools. Here's how to start it:
                 </p>
-                
+
                 {/* Steps */}
                 <div style={{ background: '#fafafa', borderRadius: 12, padding: 16, marginBottom: 20 }}>
                   <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
@@ -1090,17 +1090,17 @@ export default function NoAccessError() {
                 </div>
               </div>
               <div className="ti-modal-foot" style={{ borderTop: '1px solid #f1f5f9', paddingTop: 16 }}>
-                <button 
-                  className="ti-modal-cancel" 
-                  onClick={() => setDockerModalOpen(false)} 
+                <button
+                  className="ti-modal-cancel"
+                  onClick={() => setDockerModalOpen(false)}
                   disabled={dockerLoading}
                   style={{ background: '#f8fafc', color: '#64748b' }}
                 >
                   Cancel
                 </button>
-                <button 
-                  className="ti-modal-force" 
-                  onClick={() => void checkDockerAndProceedToLogin()} 
+                <button
+                  className="ti-modal-force"
+                  onClick={() => void checkDockerAndProceedToLogin()}
                   disabled={dockerLoading}
                   style={{ background: dockerLoading ? '#cbd5e1' : 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: '#fff' }}
                 >
@@ -1158,14 +1158,14 @@ export default function NoAccessError() {
                 )}
 
                 <div className="ti-tab-row">
-                  <button 
+                  <button
                     className={`ti-tab ${loginMode === 'email' ? 'active' : ''}`}
                     type="button"
                     onClick={() => { setLoginMode('email'); setIdentifier(''); setError(''); }}
                   >
                     Email
                   </button>
-                  <button 
+                  <button
                     className={`ti-tab ${loginMode === 'username' ? 'active' : ''}`}
                     type="button"
                     onClick={() => { setLoginMode('username'); setIdentifier(''); setError(''); }}
@@ -1200,10 +1200,10 @@ export default function NoAccessError() {
                         placeholder="••••••••"
                         disabled={loading}
                       />
-                      <button 
-                        type="button" 
-                        className="ti-pw-toggle" 
-                        onClick={() => setShowPassword(!showPassword)} 
+                      <button
+                        type="button"
+                        className="ti-pw-toggle"
+                        onClick={() => setShowPassword(!showPassword)}
                         disabled={loading}
                       >
                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -1220,13 +1220,13 @@ export default function NoAccessError() {
                   </button>
                 </form>
 
-                <button 
-                  className="ti-back-btn" 
-                  onClick={() => { 
-                    setShowLogin(false); 
-                    setError(''); 
-                    setIdentifier(''); 
-                    setPassword(''); 
+                <button
+                  className="ti-back-btn"
+                  onClick={() => {
+                    setShowLogin(false);
+                    setError('');
+                    setIdentifier('');
+                    setPassword('');
                   }}
                 >
                   ← Back
@@ -1249,8 +1249,8 @@ export default function NoAccessError() {
                   <div className="ti-pill"><Zap size={12} /> Instant access</div>
                 </div>
 
-                <button 
-                  className="ti-btn-primary" 
+                <button
+                  className="ti-btn-primary"
                   onClick={(e) => {
                     console.log('[BUTTON_CLICK_DEBUG] Button clicked directly');
                     e.preventDefault();
@@ -1258,10 +1258,10 @@ export default function NoAccessError() {
                     console.log('[LOGIN_BUTTON_CLICK] Button clicked, event type:', e.type);
                     void checkDockerAndProceedToLogin();
                   }}
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    justifyContent: 'center', 
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
                     gap: '8px',
                     width: '100%',
                     position: 'relative',
